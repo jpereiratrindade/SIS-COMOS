@@ -98,6 +98,10 @@ class Parts(unittest.TestCase):
         self.assertFalse(parts.config_changes({'BR2_PACKAGE_COMOS_W_UI':'n'}, {}))
         self.assertTrue(parts.config_changes({'BR2_TARGET_ENABLE_ROOT_LOGIN':'n'}, {'BR2_TARGET_ENABLE_ROOT_LOGIN':'y'}))
 
+    def test_only_known_source_version_metadata_can_drift(self):
+        self.assertFalse(parts.behavioral_changes({'BR2_EXTERNAL_COMOS_W_VERSION':'old'}, {'BR2_EXTERNAL_COMOS_W_VERSION':'new'}))
+        self.assertTrue(parts.behavioral_changes({'BR2_TARGET_ENABLE_ROOT_LOGIN':'n'}, {'BR2_TARGET_ENABLE_ROOT_LOGIN':'y'}))
+
     def migration_setup(self):
         self.spec.update(defconfig='defconfig', policy='policy.py')
         (self.root/'policy.py').write_text('pass\n')

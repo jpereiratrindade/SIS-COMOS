@@ -37,6 +37,13 @@ def config_changes(before, after):
             for key in before.keys() | after.keys() if before.get(key, 'n') != after.get(key, 'n')}
 
 
+VERSION_METADATA = frozenset(('BR2_EXTERNAL_COMOS_W_VERSION', 'BR2_EXTERNAL_ELO_OS_VERSION'))
+
+
+def behavioral_changes(before, after):
+    return {key: value for key, value in config_changes(before, after).items() if key not in VERSION_METADATA}
+
+
 def observed(out, patterns):
     result = {}
     for pattern in patterns:
@@ -428,14 +435,16 @@ def reconcile(root, common, out, spec, br, make, admission):
         expected = effective(config)
         try:
             def confirm():
-                unexpected = config_changes(expected, effective(config))
+                actual = effective(config)
+                unexpected = behavioral_changes(expected, actual)
                 if unexpected:
                     proposed = evidence/(backup.name+'-proposed')
                     proposed.write_bytes(config.read_bytes()); proposed.chmod(0o600)
                     raise ValueError('olddefconfig changed undeclared options: '+', '.join(sorted(unexpected)))
                 result = migration_plan(root, common, out, spec, br)
                 if result['unsupported_changes']: raise ValueError('Unexpected config delta')
-                return {'backup': str(backup), 'config_sha256': state.sha(config)}
+                return {'backup': str(backup), 'config_sha256': state.sha(config),
+                        'version_metadata_changes': {key: value for key, value in config_changes(expected, actual).items() if key in VERSION_METADATA}}
             execute_logged(root, out, spec, 'configuration', [make+['olddefconfig']], confirm)
             state.write_json(out/'.comos-cache-migration.json', migration_plan(root, common, out, spec, br))
         except BaseException:
