@@ -94,6 +94,10 @@ class Parts(unittest.TestCase):
         path = self.out/'.config'; path.write_text('# BR2_TARGET_ENABLE_ROOT_LOGIN is not set\nBR2_x86_64=y\n')
         self.assertEqual(parts.effective(path)['BR2_TARGET_ENABLE_ROOT_LOGIN'], 'n')
 
+    def test_retired_disabled_symbol_is_not_a_behavior_change(self):
+        self.assertFalse(parts.config_changes({'BR2_PACKAGE_COMOS_W_UI':'n'}, {}))
+        self.assertTrue(parts.config_changes({'BR2_TARGET_ENABLE_ROOT_LOGIN':'n'}, {'BR2_TARGET_ENABLE_ROOT_LOGIN':'y'}))
+
     def migration_setup(self):
         self.spec.update(defconfig='defconfig', policy='policy.py')
         (self.root/'policy.py').write_text('pass\n')

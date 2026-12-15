@@ -31,6 +31,12 @@ def effective(config):
     return result
 
 
+def config_changes(before, after):
+    # Removed disabled symbols have the same meaning as absent Kconfig symbols.
+    return {key: {'before': before.get(key, 'n'), 'after': after.get(key, 'n')}
+            for key in before.keys() | after.keys() if before.get(key, 'n') != after.get(key, 'n')}
+
+
 def observed(out, patterns):
     result = {}
     for pattern in patterns:
@@ -422,7 +428,7 @@ def reconcile(root, common, out, spec, br, make, admission):
         expected = effective(config)
         try:
             def confirm():
-                if effective(config) != expected:
+                if config_changes(expected, effective(config)):
                     raise ValueError('olddefconfig changed undeclared options')
                 result = migration_plan(root, common, out, spec, br)
                 if result['unsupported_changes']: raise ValueError('Unexpected config delta')
