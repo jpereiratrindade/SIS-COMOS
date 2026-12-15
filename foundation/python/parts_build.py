@@ -230,7 +230,7 @@ def execute_logged(root, out, spec, part, commands, operation, command_cwd=None)
         artifacts = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/manifest.json'])
         record = {
             'schema': 'comos.part.execution.v1', 'part': part, 'depends_on': spec['parts'][part]['depends_on'],
-            'state': 'staged' if part == 'session' else 'built',
+            'state': 'failed' if rc else 'staged' if part == 'session' else 'built',
             'cache_identity': {k: v for k, v in (read(out/'.comos-cache-migration.json') or {}).items()
                                if k in ('foundation_commit', 'old_foundation_commit', 'config_sha256', 'buildroot', 'admission')},
             'commands': commands, 'command_cwd': str(command_cwd or root),
@@ -248,6 +248,8 @@ def execute_logged(root, out, spec, part, commands, operation, command_cwd=None)
 
 
 def validate_context(root, br, out, spec):
+    if spec.get('schema') != 'comos.parts.v1':
+        raise ValueError('Unsupported composition schema')
     if out.parent != root/'output' or not out.name.startswith(spec['output_prefix']):
         raise ValueError('Use a dedicated GRAPH output directory')
     if any(re.search(r'[\s:$#\\]', str(p)) for p in (root, br, out)):
