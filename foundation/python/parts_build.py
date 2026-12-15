@@ -67,7 +67,7 @@ def source_snapshot(root, spec):
 def runtime_foundation_delta(common, old, new):
     names = state.git(common, 'diff', '--name-only', old, new).decode().splitlines()
     host_prefixes = ('build-system/', 'docs/', 'tests/')
-    host_modules = {'foundation/python/build_state.py', 'foundation/python/provenance.py',
+    host_modules = {'foundation/python/build_state.py', 'foundation/python/provenance.py', 'foundation/python/part_image.py',
                     'foundation/python/parts_build.py'}
     return [n for n in names if not n.startswith(host_prefixes) and n not in host_modules]
 
@@ -163,7 +163,7 @@ def migration_plan(root, common, out, spec, br):
     }
 
 
-def package_part(root, out, spec, part):
+def package_part(root, out, spec, part, candidate_rootfs=False):
     entry = spec['parts'][part]
     run_id = str(time.time_ns())
     dest = out/'comos-parts'/part/run_id
@@ -181,12 +181,21 @@ def package_part(root, out, spec, part):
             info.size = len(data); info.mode = int(mapping.get('mode', '0755'), 8)
             info.uid = info.gid = 0; info.mtime = 0
             tar.addfile(info, io.BytesIO(data))
+    candidate = None
+    artifacts = {archive.name: state.sha(archive)}
+    if candidate_rootfs:
+        import part_image
+        candidate = part_image.candidate(root, out, dest, entry['files'], observed(out, spec['protected']))
+        artifacts['session-rootfs.ext4'] = candidate['sha256']
     result = provenance.describe(root, root/'dependencies/SIS-COMOS', spec['profile'], entry['sources'],
-                                 [out/'.config'], {archive.name: state.sha(archive)})
+                                 [out/'.config'], artifacts)
     result.update(part=part, depends_on=entry['depends_on'], authority=entry['authority'],
                   activation='staged-only; not installed into target or running system', archive=str(archive))
+    if candidate: result['candidate_rootfs'] = candidate
     state.write_json(dest/'manifest.json', result)
-    return {'archive': str(archive), 'sha256': state.sha(archive), 'manifest': str(dest/'manifest.json')}
+    result = {'archive': str(archive), 'sha256': state.sha(archive), 'manifest': str(dest/'manifest.json')}
+    if candidate: result['candidate_rootfs'] = candidate
+    return result
 
 
 def execute_logged(root, out, spec, part, commands, operation, command_cwd=None):
@@ -194,7 +203,7 @@ def execute_logged(root, out, spec, part, commands, operation, command_cwd=None)
     run_id = str(time.time_ns()); start = time.monotonic()
     before = observed(out, spec['protected'])
     source_before = source_snapshot(root, spec)
-    artifact_before = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/manifest.json'])
+    artifact_before = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/*.ext4', 'comos-parts/*/*/manifest.json'])
     rc, result = 1, None
     record_path = evidence/(run_id+'.json')
     log_path = evidence/(run_id+'.log')
@@ -227,7 +236,7 @@ def execute_logged(root, out, spec, part, commands, operation, command_cwd=None)
             rc = 0
     finally:
         after = observed(out, spec['protected'])
-        artifacts = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/manifest.json'])
+        artifacts = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/*.ext4', 'comos-parts/*/*/manifest.json'])
         record = {
             'schema': 'comos.part.execution.v1', 'part': part, 'depends_on': spec['parts'][part]['depends_on'],
             'state': 'failed' if rc else 'staged' if part == 'session' else 'built',
@@ -278,8 +287,10 @@ def main(argv=None):
     p.add_argument('--workspace', required=True, type=Path)
     p.add_argument('--spec', required=True, type=Path)
     p.add_argument('--allow-full-build', action='store_true', help='explicit first build in a new empty output only')
+    p.add_argument('--candidate-rootfs', action='store_true', help='SESSION only: install into a private disposable EXT4 copy with debugfs')
     p.add_argument('action', choices=['plan', 'inspect', 'check', 'config', 'source', 'build', 'session', 'graph', 'rebuild-graph', 'kernel', 'boot', 'assembly', 'verify', 'migrate-plan', 'migrate', 'reconcile'])
     a = p.parse_args(argv)
+    if a.candidate_rootfs and a.action != 'session': raise ValueError('--candidate-rootfs is SESSION-only')
     root = a.workspace.resolve(); spec = json.loads(a.spec.read_text())
     common = root/'dependencies/SIS-COMOS'
     br = Path(os.environ.get('BUILDROOT_DIR', str(root/'.cache'/('buildroot-'+spec['buildroot_version'])))).resolve()
@@ -354,7 +365,7 @@ def main(argv=None):
         if part == 'session' and not (out/'target/usr/bin/sis-graph-wayland').is_file():
             raise ValueError('SESSION staging requires an existing GRAPH target cache')
         if part == 'session':
-            execute_logged(root, out, spec, part, [], lambda: package_part(root, out, spec, part)); return
+            execute_logged(root, out, spec, part, [], lambda: package_part(root, out, spec, part, a.candidate_rootfs)); return
         if part == 'boot':
             receipt = read(out/'.comos-assembly-receipt.json')
             if not receipt or receipt.get('exit_code') != 0:
