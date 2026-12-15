@@ -1,0 +1,10 @@
+{
+  "schema": "comos.build.profile.v1",
+  "profile": "workstation",
+  "buildroot_version": "2026.08.1",
+  "components": {
+    "package": {"target": "<enabled-package>-<operation>", "source_mode": "explicit optional override", "assembly_required": true},
+    "kernel": {"target": "linux-rebuild", "source_mode": "existing-build", "assembly_required": true},
+    "assemble": {"target": "native-w-build.sh build", "assembly_required": false}
+  }
+}

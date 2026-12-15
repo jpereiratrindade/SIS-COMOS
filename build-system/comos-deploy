@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Host-only COMOS-W USB GRUB update, with explicit plan and rollback."""
+import argparse
+import difflib
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+
+ESP_TYPE='c12a7328-f81f-11d2-ba4b-00a0c93ec93b'
+ROOT_TYPE='4f68bce3-e8cd-4db1-96e7-fbcaf984b709'
+DATA_TYPE='0fc63daf-8483-4772-8e79-3d69d8477de4'
+CFG=Path('EFI/BOOT/grub.cfg')
+ENTRY=re.compile(r'^menuentry "([^"\n]+)" \{\n((?:[^\n]*\n)*?)^\}\n?', re.M)
+LINUX=re.compile(r'^([ \t]+)linux /bzImage ([^\n]+)$', re.M)
+UUID=re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
+MAX_BYTES=128*1024
+
+
+def sha(data): return hashlib.sha256(data).hexdigest()
+
+
+def query(*args):
+    return json.loads(subprocess.check_output(args,text=True))
+
+
+def identify(esp):
+    esp=Path(esp).resolve(strict=True)
+    if esp==Path('/') or esp in (Path('/boot'),Path('/boot/efi'),Path('/efi')):
+        raise ValueError('system ESP is forbidden')
+    fs=query('findmnt','--json','--mountpoint',str(esp),'--output','SOURCE,TARGET,FSTYPE,OPTIONS')['filesystems']
+    if len(fs)!=1 or fs[0]['target']!=str(esp) or fs[0]['fstype']!='vfat':
+        raise ValueError('expected an explicitly mounted FAT ESP')
+    source=fs[0]['source']
+    if not source.startswith('/dev/') or '[' in source:
+        raise ValueError('not a direct block partition mount')
+    source=str(Path(source).resolve(strict=True))
+    devices=query('lsblk','--json','--paths','--output',
+                  'NAME,TYPE,TRAN,PTTYPE,PARTTYPE,PARTUUID,PARTLABEL,LABEL,FSTYPE,MOUNTPOINTS')['blockdevices']
+    candidates=[]
+    for disk in devices:
+        parts=disk.get('children',[])
+        for part in parts:
+            if part['name']==source:
+                candidates.append((disk,part,parts))
+    if len(candidates)!=1:
+        raise ValueError('ambiguous parent disk')
+    disk,part,parts=candidates[0]
+    if (disk['type'],disk.get('tran'),disk.get('pttype'))!=('disk','usb','gpt') or len(parts)!=3:
+        raise ValueError('only a three-partition GPT USB disk is supported')
+    if (part.get('parttype') or '').lower()!=ESP_TYPE or part.get('fstype')!='vfat':
+        raise ValueError('not an EFI system partition')
+    def sibling(kind,label):
+        matches=[p for p in parts if (p.get('parttype') or '').lower()==kind and p.get('partlabel')==label and p.get('fstype')=='ext4']
+        if len(matches)!=1 or matches[0].get('children'):
+            raise ValueError(f'cannot identify {label}')
+        if any(matches[0].get('mountpoints') or []):
+            raise ValueError(f'unmount {label} before changing boot')
+        return matches[0]
+    root=sibling(ROOT_TYPE,'comos-w-root'); data=sibling(DATA_TYPE,'comos-w-data')
+    if data.get('label')!='COMOS_W_DATA':
+        raise ValueError('unexpected COMOS data label')
+    if any(p.get('children') for p in parts):
+        raise ValueError('unexpected mapped device on USB')
+    if set(x for x in (part.get('mountpoints') or []) if x)!={str(esp)}:
+        raise ValueError('unexpected additional ESP mount')
+    ids=[p.get('partuuid') or '' for p in (part,root,data)]
+    if not all(UUID.fullmatch(i) for i in ids) or len(set(i.lower() for i in ids))!=3:
+        raise ValueError('invalid or duplicate partition UUIDs')
+    # Duplicate cloned UUIDs elsewhere would make kernel PARTUUID resolution ambiguous.
+    def walk(nodes):
+        for n in nodes:
+            yield n
+            yield from walk(n.get('children',[]))
+    for ident in ids:
+        matches={n['name'] for n in walk(devices) if (n.get('partuuid') or '').lower()==ident.lower()}
+        if len(matches)!=1: raise ValueError('duplicate PARTUUID on attached devices')
+    return {'esp':str(esp),'device':source,'disk':disk['name'],
+            'esp_partuuid':ids[0].lower(),'root_partuuid':ids[1].lower(),
+            'data_partuuid':ids[2].lower()}, 'rw' in fs[0]['options'].split(',')
+
+
+def safe_read(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_BYTES:
+        raise ValueError(f'expected small regular file: {path}')
+    return path.read_bytes()
+
+
+def parse(data, identity):
+    text=data.decode('ascii')
+    entries=list(ENTRY.finditer(text))
+    if not entries or len(entries)!=len(re.findall(r'^menuentry\b',text,re.M)):
+        raise ValueError('unsupported GRUB menu format')
+    for e in entries:
+        if not e.group(1).startswith('COMOS-W Live UEFI'):
+            raise ValueError('non-COMOS entry')
+        lines=list(LINUX.finditer(e.group(2)))
+        if len(lines)!=1: raise ValueError('expected exactly one kernel command per entry')
+        args=lines[0].group(2).split()
+        if any(not re.fullmatch(r'[A-Za-z0-9_.,=:/-]+', x) for x in args) or 'ro' not in args or 'rw' in args:
+            raise ValueError('unsupported kernel arguments')
+        root=[x for x in args if x.startswith('root=')]
+        ram=[x for x in args if x=='comos.boot=ram']
+        if ram:
+            if root or '    initrd /comos-w-ram.cpio.gz\n' not in e.group(2):
+                raise ValueError('invalid RAM entry')
+            if not (Path(identity['esp'])/'comos-w-ram.cpio.gz').is_file():
+                raise ValueError('RAM payload missing on ESP')
+        elif len(root)!=1 or root[0].lower()!='root=partuuid='+identity['root_partuuid']:
+            raise ValueError('root PARTUUID does not match the mounted USB')
+        dp=[x for x in args if x.startswith('comos.data_partuuid=')]
+        if dp and (len(dp)!=1 or dp[0].split('=',1)[1].lower()!=identity['data_partuuid']):
+            raise ValueError('data PARTUUID does not match the mounted USB')
+    if not (Path(identity['esp'])/'bzImage').is_file():
+        raise ValueError('kernel missing from ESP')
+    return text,entries
+
+
+def edit(data, identity, index, graphics, console):
+    text,entries=parse(data,identity)
+    if graphics not in ('compatibility','native') or console not in ('local','serial'):
+        raise ValueError('unsupported graphics or console policy')
+    if not 0<=index<len(entries): raise ValueError('entry index out of range')
+    e=entries[index]
+    if '[previous ' in e.group(1): raise ValueError('cannot modify a fallback entry')
+    l=LINUX.search(e.group(2)); args=l.group(2).split()
+    args=[a for a in args if a!='nomodeset' and not a.startswith('console=')]
+    args+=['console=tty0' if console=='local' else 'console=ttyS0,115200n8']
+    if graphics=='compatibility': args+=['nomodeset']
+    # Preserve all other parameters and the initrd; retain original entry as a fallback.
+    newbody=e.group(2)[:l.start()]+l.group(1)+'linux /bzImage '+' '.join(args)+e.group(2)[l.end():]
+    if newbody==e.group(2): return data
+    # Avoid gratuitous change when only the order of identical parameters changed.
+    if sorted(args)==sorted(l.group(2).split()): return data
+    fallback=e.group(0).replace('menuentry "'+e.group(1)+'"',
+                'menuentry "'+e.group(1)+' [previous '+sha(e.group(0).encode())[:12]+']"',1)
+    new=text[:e.start()]+f'menuentry "{e.group(1)}" {{\n{newbody}}}\n'+text[e.end():]
+    if fallback not in new: new=new.rstrip()+'\n\n'+fallback.rstrip()+'\n'
+    result=new.encode('ascii')
+    if len(result)>MAX_BYTES: raise ValueError('result exceeds limit')
+    parse(result,identity)
+    return result
+
+
+def checker(data):
+    exe=shutil.which('grub2-script-check') or shutil.which('grub-script-check')
+    if not exe: raise ValueError('install the host GRUB script checker before apply')
+    with tempfile.NamedTemporaryFile() as f:
+        f.write(data); f.flush(); subprocess.run([exe,f.name],check=True)
+
+
+def plan(esp,index=None,graphics=None,console=None,rollback=None):
+    ident,writable=identify(esp)
+    current=safe_read(Path(ident['esp'])/CFG)
+    parse(current,ident)
+    params={'entry':index,'graphics':graphics,'console':console}
+    if rollback:
+        tx=Path(rollback).resolve(strict=True)
+        record=json.loads(safe_read(tx))
+        if record['schema']!='comos.boot.transaction.v1': raise ValueError('invalid transaction schema')
+        prev=record['plan']
+        if any(prev['identity'][k]!=ident[k] for k in ('esp_partuuid','root_partuuid','data_partuuid')) or sha(current)!=prev['after_sha256']:
+            raise ValueError('rollback media or current configuration differs')
+        desired=safe_read(tx.parent/'before.cfg')
+        if sha(desired)!=prev['before_sha256']: raise ValueError('backup checksum differs')
+        parse(desired,ident)
+        params={'rollback':str(tx)}
+    else:
+        desired=edit(current,ident,index,graphics,console)
+    result={'schema':'comos.boot.deploy-plan.v1','identity':ident,'parameters':params,
+            'before_sha256':sha(current),'after_sha256':sha(desired),
+            'diff':''.join(difflib.unified_diff(current.decode().splitlines(True),desired.decode().splitlines(True),fromfile='current',tofile='proposed'))}
+    return result,current,desired,writable
+
+
+def write_atomic(path,data):
+    fd,tmp=tempfile.mkstemp(prefix='.comos-grub-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as f: f.write(data); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp,path)
+        d=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+        try: os.fsync(d)
+        finally: os.close(d)
+    finally:
+        if os.path.exists(tmp): os.unlink(tmp)
+
+
+def apply(saved,backup_dir):
+    p=json.loads(safe_read(Path(saved)))
+    if p.get('schema')!='comos.boot.deploy-plan.v1': raise ValueError('invalid plan schema')
+    fresh,current,desired,writable=plan(p['identity']['esp'],**{'index':p['parameters'].get('entry'),'graphics':p['parameters'].get('graphics'),'console':p['parameters'].get('console'),'rollback':p['parameters'].get('rollback')})
+    if fresh!=p: raise ValueError('plan is stale or has been modified')
+    if current==desired: return 'NO CHANGE'
+    if not writable: raise ValueError('explicitly remount this ESP writable before apply')
+    checker(current); checker(desired)
+    dest=Path(backup_dir).resolve(strict=True); esp=Path(p['identity']['esp'])
+    if not dest.is_dir() or dest==esp or esp in dest.parents or dest.stat().st_dev==esp.stat().st_dev:
+        raise ValueError('backup must be on a different filesystem from the ESP')
+    # Refuse backups on any partition of the target disk (the siblings must be unmounted).
+    tx=dest/('comos-boot-'+uuid.uuid4().hex)
+    tx.mkdir(mode=0o700)
+    d=os.open(dest,os.O_RDONLY|os.O_DIRECTORY)
+    try: os.fsync(d)
+    finally: os.close(d)
+    write_atomic(tx/'before.cfg',current); write_atomic(tx/'after.cfg',desired)
+    record={'schema':'comos.boot.transaction.v1','state':'PREPARED','plan':p}
+    journal=tx/'transaction.json'; write_atomic(journal,(json.dumps(record,indent=2)+'\n').encode())
+    # Recheck after creating the durable host backup; never write a stale plan.
+    actual,rw=identify(esp)
+    cfg=esp/CFG
+    if actual!=p['identity'] or not rw or safe_read(cfg)!=current:
+        raise ValueError(f'media changed; backup retained at {journal}')
+    try:
+        write_atomic(cfg,desired)
+        if safe_read(cfg)!=desired: raise ValueError('read-back differs')
+    except (OSError,ValueError) as exc:
+        raise ValueError(f'write outcome uncertain; preserve USB and use backup {journal}: {exc}') from exc
+    record['state']='APPLIED'
+    write_atomic(journal,(json.dumps(record,indent=2)+'\n').encode())
+    return str(journal)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='action',required=True)
+    q=sub.add_parser('inspect'); q.add_argument('--esp',required=True)
+    q=sub.add_parser('plan'); q.add_argument('--esp',required=True); q.add_argument('--entry',type=int,default=0); q.add_argument('--graphics',choices=['compatibility','native'],default='compatibility'); q.add_argument('--console',choices=['local','serial'],default='local')
+    q=sub.add_parser('plan-rollback'); q.add_argument('--esp',required=True); q.add_argument('--transaction',required=True)
+    q=sub.add_parser('apply'); q.add_argument('--plan',required=True); q.add_argument('--backup-dir',required=True)
+    a=p.parse_args()
+    try:
+        if a.action=='apply': print(apply(a.plan,a.backup_dir)); return 0
+        if a.action=='inspect':
+            ident,rw=identify(a.esp); current=safe_read(Path(ident['esp'])/CFG); _,entries=parse(current,ident)
+            print(json.dumps({'identity':ident,'writable':rw,'sha256':sha(current),'entries':[{'index':i,'title':e.group(1),'kernel':LINUX.search(e.group(2)).group(2)} for i,e in enumerate(entries)]},indent=2)); return 0
+        if a.action=='plan': result,*_=plan(a.esp,a.entry,a.graphics,a.console)
+        else: result,*_=plan(a.esp,rollback=a.transaction)
+        print(json.dumps(result,indent=2)); return 0
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as e:
+        print(f'REFUSED: {e}',file=sys.stderr); return 1
+
+if __name__=='__main__': sys.exit(main())

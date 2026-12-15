@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Host-only, incremental workstation build orchestrator; no device writes."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'foundation/python'))
+import build_state
+
+PROFILE = json.loads((Path(__file__).resolve().parent / 'profiles/workstation.json').read_text())
+
+
+def digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def git(repo, *args):
+    return subprocess.check_output(['git', '-C', str(repo), *args], text=True).strip()
+
+
+def make_plan(workspace, br, out, profile, component, jobs, package=None, operation="rebuild", source_dir=None):
+    w, b, o = (Path(x).resolve() for x in (workspace, br, out))
+    if not 1 <= jobs <= 256:
+        raise ValueError('jobs outside 1..256')
+    if len({w,b,o}) != 3 or o == Path('/') or o in w.parents or o in b.parents:
+        raise ValueError('unsafe or overlapping output path')
+    # Buildroot and make variables do not support whitespace in these paths reliably.
+    if any(re.search(r'[\s:$#\\]', str(p)) for p in (w,b,o)):
+        raise ValueError('unsupported whitespace or make metacharacter in path')
+    pin = git(w, 'ls-files', '--stage', '--', 'dependencies/SIS-COMOS').split()
+    if len(pin) != 4 or pin[0] != '160000' or pin[2] != '0':
+        raise ValueError('expected a pinned Foundation submodule')
+    common = w / 'dependencies/SIS-COMOS'
+    if git(common, 'rev-parse', 'HEAD') != pin[1] or git(common, 'status', '--porcelain', '--untracked-files=no'):
+        raise ValueError('Foundation submodule differs from pin or has tracked edits')
+    stamp = o / ('.comos-graph-profile' if profile == 'graph' else '.comos-foundation-pin')
+    if not (o / '.config').is_file() or not stamp.is_file() or stamp.read_text().strip() != pin[1]:
+        raise ValueError('initialize matching output with the selected profile’s own config script first')
+    version = PROFILE['buildroot_version']
+    if f'export BR2_VERSION := {version}' not in (b/'Makefile').read_text().splitlines():
+        raise ValueError(f'Buildroot {version} required')
+    config = o/'.config'
+    lines = set(config.read_text().splitlines())
+    hostnames = {'live': 'comos-w-live', 'graph': 'comos-w-graph'}
+    if profile not in ('live', 'qemu', 'graph') or 'BR2_x86_64=y' not in lines:
+        raise ValueError('output configuration/profile mismatch')
+    is_graph = 'BR2_PACKAGE_SIS_GRAPH=y' in lines
+    if profile == 'graph':
+        if o.parent != w/'output' or not o.name.startswith('live-uefi-x86_64-comos-w-graph'):
+            raise ValueError('graph requires its dedicated output directory')
+        if not is_graph or any(f'BR2_PACKAGE_{n}=y' in lines for n in ('QT6','QT5BASE','QT6BASE','COMOS_W_UI','XORG7','XWAYLAND')):
+            raise ValueError('graph profile requires SIS-GRAPH without legacy Qt/X11')
+        script = w/'scripts/graph-live-build.sh'
+        preflight = [str(script), 'check']
+        assembly = [str(script), 'build']
+    else:
+        if is_graph or ('BR2_TARGET_GENERIC_HOSTNAME="comos-w-live"' in lines) != (profile == 'live'):
+            raise ValueError('output configuration/profile mismatch')
+        script = w/'scripts/native-w-build.sh'
+        preflight = [str(script), '--profile', profile, 'config']
+        assembly = [str(script), '--profile', profile, 'build']
+    if profile in hostnames and f'BR2_TARGET_GENERIC_HOSTNAME="{hostnames[profile]}"' not in lines:
+        raise ValueError('output configuration/profile mismatch')
+    common_args = ['make', '-C', str(b), f'O={o}', f'BR2_EXTERNAL={common}:{w}', f'-j{jobs}']
+    if component == 'package':
+        if not package or not re.fullmatch(r'[a-z0-9][a-z0-9-]*', package):
+            raise ValueError('provide an explicit valid --package name')
+        if operation not in ('rebuild', 'reinstall', 'reconfigure'):
+            raise ValueError('unsupported package operation')
+        symbol = package.upper().replace('-', '_')
+        if f'BR2_PACKAGE_{symbol}=y' not in lines:
+            raise ValueError('package is not enabled in the effective Buildroot config')
+        candidates = [r/'package'/package/(package+'.mk') for r in (w,common,b)]
+        if sum(p.is_file() for p in candidates) != 1:
+            raise ValueError('package recipe missing or ambiguous; inspect current sources')
+        command = common_args.copy()
+        if source_dir is not None:
+            src = Path(source_dir).resolve(strict=True)
+            if not src.is_dir() or not any(src == r or r in src.parents for r in (w,common)) or re.search(r'[\s:$#\\]', str(src)):
+                raise ValueError('source override must be a directory inside the workspace')
+            command.append(f'{symbol}_OVERRIDE_SRCDIR={src}')
+        command.append(f'{package}-{operation}')
+    elif component == 'kernel':
+        if package is not None or source_dir is not None or operation != 'rebuild':
+            raise ValueError('package options are only valid for package component')
+        command = common_args + ['linux-rebuild']
+    elif component == 'assemble':
+        if package is not None or source_dir is not None or operation != 'rebuild':
+            raise ValueError('package options are only valid for package component')
+        # The current GRAPH output predates the RAM-boot post-image pipeline.
+        # Refuse a mixed assembly rather than implicitly rebuilding its base.
+        post = w/'board/comos-w-live/post-image-efi.sh'
+        if profile == 'graph' and post.is_file() and 'build-ram-initramfs.py' in post.read_text() and not any('busybox-boot.fragment' in line for line in lines):
+            raise ValueError('GRAPH output predates RAM boot integration; use the session-only candidate or reconcile BOOT first')
+        command = assembly
+    else:
+        raise ValueError('unknown component')
+    return {'schema':'comos.build.plan.v1', 'profile':profile,'component':component,
+            'package':package,'operation':operation,'source_dir':str(source_dir) if source_dir else None,
+            'workspace':str(w),'buildroot':str(b),'output':str(o),'jobs':jobs,
+            'foundation_commit':pin[1], 'workspace_commit':git(w,'rev-parse','HEAD'),
+            'workspace_dirty':bool(git(w,'status','--porcelain','--untracked-files=normal')),
+            'workspace_status':git(w,'status','--porcelain','--untracked-files=normal'),
+            'workspace_diff_sha256':hashlib.sha256(subprocess.check_output(['git','-C',str(w),'diff','--binary','HEAD'])).hexdigest(),
+            'workspace_inputs':build_state.inventory(w, ['Config.in', 'external.*', 'configs/*', 'board/*', 'package/*', 'graph/*', 'workstation/*', 'scripts/*']),
+            'config_sha256':digest(config),'preflight':preflight,'command':command,
+            'assembly_required':component != 'assemble',
+            'warning':'Do not run concurrently with any external make or Buildroot process for this output.'}
+
+
+def inventory(workspace, br, out):
+    w, b, o = (Path(x).resolve() for x in (workspace, br, out))
+    config = o / '.config'
+    enabled = {line.split('=', 1)[0] for line in config.read_text().splitlines()
+               if line.startswith('BR2_PACKAGE_') and line.endswith('=y')}
+    recipes = []
+    for base in (w, w/'dependencies/SIS-COMOS', b):
+        for path in sorted((base/'package').glob('*/*.mk')):
+            name = path.parent.name
+            if path.stem != name:
+                continue
+            symbol = 'BR2_PACKAGE_' + name.upper().replace('-', '_')
+            if symbol in enabled:
+                recipes.append({'package': name, 'symbol': symbol, 'recipe': str(path)})
+    legacy = sorted(s for s in enabled if s.startswith(('BR2_PACKAGE_QT5', 'BR2_PACKAGE_QT6'))
+                    or s == 'BR2_PACKAGE_COMOS_W_UI' if not s.endswith(('_AVAILABLE', '_SUPPORTS')))
+    graph = [r for r in recipes if r['package'] == 'sis-graph']
+    return {'schema':'comos.build.inventory.v1', 'config':str(config),
+            'config_sha256':digest(config), 'enabled_package_symbols':sorted(enabled),
+            'direct_recipe_matches':recipes, 'legacy_qt_symbols':legacy,
+            'sis_graph_recipe_matches':graph,
+            'note':'Direct recipe matches only; inventory is not proof of runtime or complete dependency closure.'}
+
+
+def stamps(out):
+    result = {}
+    for p in (out/'build').glob('*/.stamp_*'):
+        if p.is_file():
+            result[str(p.relative_to(out))] = p.stat().st_mtime_ns
+    return result
+
+
+def execute(plan):
+    out = Path(plan['output'])
+    env = dict(os.environ, BUILDROOT_DIR=plan['buildroot'], OUTPUT_DIR=str(out), JOBS=str(plan['jobs']))
+    evidence = out/'comos-build-evidence'
+    evidence.mkdir(mode=0o700, exist_ok=True)
+    with (evidence/'lock').open('a') as lock:
+        # Graph assembly takes this same lock inside its composition driver.
+        # Selective package/kernel commands retain the lock here.
+        if not (plan['profile'] == 'graph' and plan['component'] == 'assemble'):
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        record = dict(plan, started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+        run_id = str(time.time_ns())
+        log = evidence/(run_id+'.log')
+        start = time.monotonic()
+        before = stamps(out)
+        rc = 1
+        try:
+            with log.open('x') as f:
+                os.chmod(log,0o600)
+                for command in (plan['preflight'], plan['command']):
+                    rc=1
+                    print('+', *command, flush=True)
+                    proc = subprocess.Popen(command, cwd=plan['workspace'], env=env,
+                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                            errors='replace')
+                    try:
+                        for line in proc.stdout:
+                            sys.stdout.write(line); sys.stdout.flush(); f.write(line)
+                        rc = proc.wait()
+                    except BaseException:
+                        proc.terminate(); proc.wait(); raise
+                    if rc:
+                        break
+        finally:
+            after = stamps(out)
+            record.update(exit_code=rc, elapsed_seconds=round(time.monotonic()-start,3),
+                          changed_stamp_files=sorted(k for k,v in after.items() if before.get(k)!=v),
+                          removed_stamp_files=sorted(before.keys()-after.keys()), log=str(log))
+            path=evidence/(run_id+'.json')
+            with path.open('x') as f:
+                os.chmod(path,0o600); json.dump(record,f,indent=2); f.write('\n')
+            print('Evidence:', path, file=sys.stderr)
+        return rc
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('action', choices=['plan','run','status','doctor','inventory'])
+    p.add_argument('--workspace', required=True, type=Path)
+    p.add_argument('--buildroot', required=True, type=Path)
+    p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--profile', choices=['live','qemu','graph'], default='live')
+    p.add_argument('--component', choices=PROFILE['components'], default='kernel')
+    p.add_argument('--package', help='exact enabled Buildroot package name')
+    p.add_argument('--operation', choices=['rebuild','reinstall','reconfigure'], default='rebuild')
+    p.add_argument('--source-dir', type=Path, help='optional explicit local source override')
+    p.add_argument('--jobs', type=int, default=4)
+    p.add_argument('--exclusive-output', action='store_true', help='confirm no other build is using this output')
+    a=p.parse_args()
+    try:
+        if a.action=='inventory':
+            print(json.dumps(inventory(a.workspace,a.buildroot,a.output),indent=2)); return 0
+        if a.action=='status':
+            o=a.output.resolve(); dirs={}
+            for name in ['build','host','target','images']:
+                path=o/name
+                dirs[name]={'exists':path.is_dir()}
+                if path.is_dir() and name=='images':
+                    dirs[name]['files']={p.name:p.stat().st_size for p in path.iterdir() if p.is_file()}
+            print(json.dumps({'output':str(o),'directories':dirs,'evidence':sorted(str(p) for p in (o/'comos-build-evidence').glob('*.json'))},indent=2)); return 0
+        plan=make_plan(a.workspace,a.buildroot,a.output,a.profile,a.component,a.jobs,a.package,a.operation,a.source_dir)
+        if a.action=='doctor':
+            print(json.dumps({'profile_gate': 'not executed (read-only doctor)', 'plan':plan},indent=2)); return 0
+        if a.action=='plan':
+            print(json.dumps(plan,indent=2)); return 0
+        if not a.exclusive_output or os.geteuid()==0:
+            raise ValueError('run as normal user, with --exclusive-output only after all other builds stop')
+        return execute(plan)
+    except (ValueError,OSError,subprocess.SubprocessError) as e:
+        print(f'REFUSED: {e}',file=sys.stderr); return 1
+
+if __name__=='__main__':
+    sys.exit(main())
