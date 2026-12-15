@@ -137,13 +137,23 @@ def migration_plan(root, common, out, spec, br):
         cached = graph_dir[0]/name.removeprefix('graph/') if len(graph_dir) == 1 else None
         if not cached or not cached.is_file() or state.sha(root/name) != state.sha(cached):
             graph_changes.append(name)
+    cached_options = {}
+    if len(graph_dir) == 1 and (graph_dir[0]/'CMakeCache.txt').is_file():
+        for line in (graph_dir[0]/'CMakeCache.txt').read_text().splitlines():
+            if ':' in line and '=' in line and not line.startswith('//'):
+                key, value = line.split('=', 1)
+                cached_options[key.split(':', 1)[0]] = value
+    option_changes = {key: {'before': cached_options.get(key), 'after': value}
+                      for key,value in spec.get('graph_cache_options', {}).items()
+                      if cached_options.get(key) != value}
     gaps = sorted(set(boot_gaps(out) + fragment_gaps(root, out)))
     return {
         'schema': 'comos.cache.migration.v1', 'buildroot': str(br), 'output': str(out),
         'old_foundation_commit': old, 'foundation_commit': pin['commit'],
         'foundation_runtime_changes': delta, 'config_sha256': state.sha(config),
         'configuration_differences': differences, 'unsupported_changes': blocked,
-        'graph_source_differences': graph_changes, 'boot_gaps': gaps,
+        'graph_source_differences': graph_changes, 'graph_configuration_differences': option_changes,
+        'boot_gaps': gaps,
         'admission': 'refused' if delta or blocked else 'parts-only' if gaps or differences else 'assembly-eligible',
         'allowed_operations': [] if delta or blocked else ['session', 'graph', 'kernel'],
         'required_followup': ([] if not gaps and not differences else
@@ -309,7 +319,9 @@ def main(argv=None):
     first_build = a.action == 'build' and admission['admission'] == 'new-output' and a.allow_full_build
     if part in ('assembly', 'boot') and admission['admission'] != 'assembly-eligible' and not first_build:
         raise ValueError('BOOT/config reconciliation pending; SESSION/GRAPH/KERNEL remain independent')
-    if part in ('assembly', 'boot') and admission['graph_source_differences'] and not first_build:
+    if (part in ('assembly', 'boot') and
+            (admission['graph_source_differences'] or admission.get('graph_configuration_differences'))
+            and not first_build):
         raise ValueError('GRAPH source does not match cache; run graph operation first')
     if os.geteuid() == 0: raise ValueError('Operate as a normal user')
     evidence = out/'comos-build-evidence'; evidence.mkdir(mode=0o700, exist_ok=True)
