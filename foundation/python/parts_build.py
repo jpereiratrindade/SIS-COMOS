@@ -288,7 +288,7 @@ def main(argv=None):
     p.add_argument('--spec', required=True, type=Path)
     p.add_argument('--allow-full-build', action='store_true', help='explicit first build in a new empty output only')
     p.add_argument('--candidate-rootfs', action='store_true', help='SESSION only: install into a private disposable EXT4 copy with debugfs')
-    p.add_argument('action', choices=['plan', 'inspect', 'check', 'config', 'source', 'build', 'session', 'graph', 'rebuild-graph', 'kernel', 'boot', 'assembly', 'verify', 'migrate-plan', 'migrate', 'reconcile'])
+    p.add_argument('action', choices=['plan', 'inspect', 'check', 'config', 'source', 'build', 'session', 'graph', 'graph-verify', 'rebuild-graph', 'kernel', 'boot', 'assembly', 'verify', 'migrate-plan', 'migrate', 'reconcile'])
     a = p.parse_args(argv)
     if a.candidate_rootfs and a.action != 'session': raise ValueError('--candidate-rootfs is SESSION-only')
     root = a.workspace.resolve(); spec = json.loads(a.spec.read_text())
@@ -338,7 +338,9 @@ def main(argv=None):
         return
     if a.action == 'reconcile':
         return reconcile(root, common, out, spec, br, make, admission)
-    part = {'build': 'assembly', 'rebuild-graph': 'graph'}.get(a.action, a.action)
+    part = {'build': 'assembly', 'rebuild-graph': 'graph', 'graph-verify': 'graph'}.get(a.action, a.action)
+    if a.action == 'graph-verify' and (admission['graph_source_differences'] or admission.get('graph_configuration_differences')):
+        raise ValueError('Existing GRAPH build does not match source/configuration')
     first_build = a.action == 'build' and admission['admission'] == 'new-output' and a.allow_full_build
     if part in ('session', 'graph', 'kernel') and admission['admission'] == 'new-output':
         raise ValueError('A new output requires the explicit first complete build before selective operations')
@@ -386,9 +388,9 @@ def main(argv=None):
             if part == 'graph':
                 import elf_closure
                 closure = elf_closure.verify(out/'target', spec.get('elf_entries', ['/usr/bin/sis-graph-wayland']))
-                return {'status': 'built-not-activated', 'elf_closure': closure}
+                return {'status': 'existing-target-verified; no build requested' if a.action == 'graph-verify' else 'built-not-activated', 'elf_closure': closure}
             return {'status': 'built-not-activated'}
-        record = execute_logged(root, out, spec, part, commands_for(part, make), validate_result)
+        record = execute_logged(root, out, spec, part, [] if a.action == 'graph-verify' else commands_for(part, make), validate_result)
         if part in ('kernel', 'graph', 'assembly'):
             updated = migration_plan(root, common, out, spec, br)
             state.write_json(out/'.comos-cache-migration.json', updated)

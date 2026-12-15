@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Inspect target ELF dependencies on the host, never executing target code."""
 import os
+import posixpath
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -35,10 +36,19 @@ def verify(root, entries):
         path=resolve(root,name)
         info=subprocess.check_output(['readelf','-W','-l','-d',str(path)],text=True,env=dict(os.environ,LC_ALL='C'))
         needed=re.findall(r'\(NEEDED\).*?\[([^\]]+)\]',info)
+        directories=[]
+        origin='/'+str(path.relative_to(root).parent)
+        for search in re.findall(r'\((?:RUNPATH|RPATH)\).*?\[([^\]]+)\]',info):
+            for directory in search.split(':'):
+                directory=directory.replace('${ORIGIN}',origin).replace('$ORIGIN',origin)
+                if not directory.startswith('/') or '$' in directory:
+                    raise ValueError('Unsupported non-hermetic ELF search path: '+directory)
+                directories.append(posixpath.normpath(directory))
+        directories.extend(('/lib','/lib64','/usr/lib','/usr/lib64'))
         dependencies=[]
         for library in needed:
             if '/' in library:raise ValueError('Unsupported dependency path: '+library)
-            for directory in ('/lib','/lib64','/usr/lib','/usr/lib64'):
+            for directory in directories:
                 candidate=directory+'/'+library
                 try:resolve(root,candidate)
                 except FileNotFoundError:continue
