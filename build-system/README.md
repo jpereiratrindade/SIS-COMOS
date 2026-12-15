@@ -1,5 +1,13 @@
 # COMOS-BUILD-EXP00-A — Incremental build / boot deployment
 
+For the active GRAPH-only composition, use `comos-parts` through W's
+`scripts/graph-live-build.sh`. See
+[COMOS-INTEGRATION-EXP01](../docs/comos/INTEGRATION-EXP01.md) for controlled cache
+migration and independent SESSION/GRAPH/KERNEL/BOOT/ASSEMBLY operations. The
+alpha.2 build workflow below is retained for historical audit and generic package
+inspection; it does not replace the current part/migration gates. In particular,
+its old Foundation pin check can refuse a cache admitted by the newer migration.
+
 Experimental host-side tools for SIS-COMOS Foundation, first consumer SIS-COMOS-W.
 Graphics-neutral: no Qt, X11 or desktop framework dependency. The active W graphics
 line is SIS-GRAPH; the installed package is discovered from the actual Buildroot

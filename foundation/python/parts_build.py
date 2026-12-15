@@ -317,7 +317,14 @@ def main(argv=None):
         if admission['admission'] != 'assembly-eligible': raise ValueError('BOOT/config reconciliation pending')
         verify_image(root, out); return
     if a.action == 'source':
-        subprocess.run(make+['source'], check=True); return
+        if os.geteuid() == 0: raise ValueError('Fetch sources as a normal user')
+        evidence = out/'comos-build-evidence'; evidence.mkdir(mode=0o700, exist_ok=True)
+        with (evidence/'lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            migration_valid(root, common, out, spec, br)
+            execute_logged(root, out, spec, 'configuration', [make+['source']],
+                           lambda: {'status': 'sources-fetched; no package build requested'})
+        return
     if a.action == 'reconcile':
         return reconcile(root, common, out, spec, br, make, admission)
     part = {'build': 'assembly', 'rebuild-graph': 'graph'}.get(a.action, a.action)
@@ -335,6 +342,11 @@ def main(argv=None):
     with (evidence/'lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         admission = migration_valid(root, common, out, spec, br)
+        if part in ('assembly', 'boot') and not first_build:
+            if admission['admission'] != 'assembly-eligible':
+                raise ValueError('BOOT/config reconciliation pending')
+            if admission['graph_source_differences'] or admission.get('graph_configuration_differences'):
+                raise ValueError('GRAPH cache changed before lock acquisition')
         if part in ('assembly', 'boot'):
             subprocess.run([sys.executable, '-B', str(root/spec['policy']), str(out/'.config'),
                             '--hash-file', os.environ.get('COMOS_LIVE_OPERATOR_HASH_FILE', ''),
