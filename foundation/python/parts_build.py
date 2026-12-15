@@ -230,6 +230,9 @@ def execute_logged(root, out, spec, part, commands, operation, command_cwd=None)
         artifacts = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/manifest.json'])
         record = {
             'schema': 'comos.part.execution.v1', 'part': part, 'depends_on': spec['parts'][part]['depends_on'],
+            'state': 'staged' if part == 'session' else 'built',
+            'cache_identity': {k: v for k, v in (read(out/'.comos-cache-migration.json') or {}).items()
+                               if k in ('foundation_commit', 'old_foundation_commit', 'config_sha256', 'buildroot', 'admission')},
             'commands': commands, 'command_cwd': str(command_cwd or root),
             'exit_code': rc, 'elapsed_seconds': round(time.monotonic()-start, 6),
             'protected_before': before, 'protected_after': after, 'protected_changes': changed(before, after),
@@ -240,7 +243,7 @@ def execute_logged(root, out, spec, part, commands, operation, command_cwd=None)
         state.write_json(record_path, record)
         print('Part evidence:', record_path, flush=True)
     if rc == 0:
-        state.write_json(out/('.comos-'+part+'-applied.json'), record)
+        state.write_json(out/('.comos-'+part+'-receipt.json'), record)
     return record
 
 
@@ -317,6 +320,8 @@ def main(argv=None):
         return reconcile(root, common, out, spec, br, make, admission)
     part = {'build': 'assembly', 'rebuild-graph': 'graph'}.get(a.action, a.action)
     first_build = a.action == 'build' and admission['admission'] == 'new-output' and a.allow_full_build
+    if part in ('session', 'graph', 'kernel') and admission['admission'] == 'new-output':
+        raise ValueError('A new output requires the explicit first complete build before selective operations')
     if part in ('assembly', 'boot') and admission['admission'] != 'assembly-eligible' and not first_build:
         raise ValueError('BOOT/config reconciliation pending; SESSION/GRAPH/KERNEL remain independent')
     if (part in ('assembly', 'boot') and
@@ -337,7 +342,7 @@ def main(argv=None):
         if part == 'session':
             execute_logged(root, out, spec, part, [], lambda: package_part(root, out, spec, part)); return
         if part == 'boot':
-            receipt = read(out/'.comos-assembly-applied.json')
+            receipt = read(out/'.comos-assembly-receipt.json')
             if not receipt or receipt.get('exit_code') != 0:
                 raise ValueError('BOOT requires a successful ASSEMBLY rootfs receipt')
             sources = source_snapshot(root, spec)

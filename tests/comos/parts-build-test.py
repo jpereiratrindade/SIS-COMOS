@@ -63,7 +63,7 @@ class Parts(unittest.TestCase):
             parts.execute_logged(self.root, self.out, self.spec, 'session', [], fail)
         record = json.loads(next((self.out/'comos-build-evidence').glob('*.json')).read_text())
         self.assertNotEqual(record['exit_code'], 0)
-        self.assertFalse((self.out/'.comos-session-applied.json').exists())
+        self.assertFalse((self.out/'.comos-session-receipt.json').exists())
 
     def test_session_detects_protected_artifact_mutation(self):
         images = self.out/'images'; images.mkdir(); kernel = images/'bzImage'; kernel.write_text('before')
