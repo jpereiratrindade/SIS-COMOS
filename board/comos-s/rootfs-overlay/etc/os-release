@@ -1,0 +1,5 @@
+NAME="SIS-COMOS"
+ID=comos
+VARIANT="Server"
+VARIANT_ID=server
+PRETTY_NAME="SIS-COMOS Server"

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""COMOS Development Kit (CDK) CLI shared by COMOS-W and COMOS-S."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+LIB_DIR = Path(__file__).absolute().parents[1] / 'workstation'
+if not LIB_DIR.is_dir():
+    LIB_DIR = Path(__file__).resolve().parents[1] / 'python'
+if not LIB_DIR.is_dir():
+    LIB_DIR = Path('/usr/lib/comos')
+sys.path.insert(0, str(LIB_DIR))
+
+from dev_workspace import (
+    DevFileStore,
+    build_job_plan,
+    default_dev_root,
+    is_dev_root_executable,
+    probe_toolchains,
+)
+
+
+def cmd_status(store: DevFileStore) -> int:
+    tools = probe_toolchains(store.canon_root)
+    available = [k for k, v in tools.items() if v['status'] == 'available']
+    c_ready = any(tools[k]['status'] == 'available' for k in ('cc', 'gcc'))
+    rust_ready = tools['rustc']['status'] == 'available'
+    py_ready = tools['python3']['status'] == 'available'
+    payload = {
+        'schema': 'comos.cdk.status.v1',
+        'dev_root': str(store.canon_root),
+        'executable': is_dev_root_executable(store.canon_root),
+        'toolchain_dir': str(store.canon_root / 'toolchains'),
+        'available_tools': available,
+        'tools': tools,
+        'capabilities': {
+            'c_cpp_native': c_ready,
+            'rust_native': rust_ready,
+            'python_native': py_ready,
+            'self_hosting_ready': bool(c_ready and tools['make']['status'] == 'available' and py_ready),
+        },
+    }
+    print(json.dumps(payload, indent=2, ensure_ascii=True))
+    return 0
+
+
+def cmd_init(store: DevFileStore, name: str, template: str) -> int:
+    res = store.create_project(name, template=template)
+    print(json.dumps(res, indent=2, ensure_ascii=True))
+    return 0
+
+
+def cmd_plan(store: DevFileStore, project: str, argv: list[str], toolchain: str) -> int:
+    if argv and argv[0] == '--':
+        argv = argv[1:]
+    plan = build_job_plan(store, f'projects/{project}', argv, toolchain=toolchain)
+    print(json.dumps(plan, indent=2, ensure_ascii=True))
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog='comos-cdk', description='COMOS Development Kit tool')
+    parser.add_argument('--dev-root', type=Path, help='Override authorized dev root')
+    sub = parser.add_subparsers(dest='cmd', required=True)
+
+    sub.add_parser('status', help='Report dev area and toolchain readiness')
+
+    p_init = sub.add_parser('init', help='Create a project in the authorized dev area')
+    p_init.add_argument('name')
+    p_init.add_argument('--template', choices=('empty', 'c', 'cpp', 'rust', 'python'), default='c')
+
+    p_plan = sub.add_parser('plan', help='Generate a deterministic comos.job.plan.v1 JSON')
+    p_plan.add_argument('project')
+    p_plan.add_argument('--toolchain', default='auto')
+    p_plan.add_argument('argv', nargs=argparse.REMAINDER)
+
+    args = parser.parse_args()
+    store = DevFileStore(args.dev_root or default_dev_root())
+    try:
+        if args.cmd == 'status':
+            return cmd_status(store)
+        if args.cmd == 'init':
+            return cmd_init(store, args.name, args.template)
+        if args.cmd == 'plan':
+            return cmd_plan(store, args.project, args.argv, args.toolchain)
+    except (ValueError, OSError) as exc:
+        print(f'comos-cdk: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+

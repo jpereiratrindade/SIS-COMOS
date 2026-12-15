@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Read-only status summary for COMOS-W / COMOS-S operational diagnostics.
+set -eu
+
+printf '=== /etc/os-release ===\n'
+if [ -r /etc/os-release ]; then
+    cat /etc/os-release
+fi
+
+printf '=== mounts (/ and /data) ===\n'
+awk '$2 == "/" || $2 == "/data" { print $1, $2, $3, $4 }' /proc/mounts
+
+printf '=== /run/comos/storage.state ===\n'
+if [ -r /run/comos/storage.state ]; then
+    cat /run/comos/storage.state
+else
+    printf 'STATE=UNAVAILABLE\nCAUSE=state-file-missing\n'
+fi
+
+printf '=== /run/comos/identity.state ===\n'
+if [ -r /run/comos/identity.state ]; then
+    cat /run/comos/identity.state
+else
+    printf 'STATE=UNAVAILABLE\nCAUSE=state-file-missing\n'
+fi
+
+printf '=== /run/comos/devarea.state ===\n'
+if [ -r /run/comos/devarea.state ]; then
+    cat /run/comos/devarea.state
+else
+    printf 'STATE=UNAVAILABLE\nCAUSE=state-file-missing\n'
+fi

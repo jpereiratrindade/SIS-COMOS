@@ -1,0 +1,7 @@
+config BR2_PACKAGE_COMOS_CDK
+	bool "COMOS Development Kit (CDK) shared foundation tools"
+	depends on BR2_PACKAGE_PYTHON3
+	help
+	  Installs the shared COMOS Development Kit (comos-cdk CLI and
+	  comos-dev-policy contract tools) usable by COMOS-W and COMOS-S.
+

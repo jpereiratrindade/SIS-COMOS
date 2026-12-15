@@ -1,0 +1,209 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Mounts an explicitly authorized executable development area (/opt/comos-dev)
+# with rw,nosuid,nodev (keeping system rootfs RO and /data noexec).
+# Never formats disks and never touches /, /data, or unconfigured partitions.
+set -eu
+
+. /usr/lib/comos/storage.sh
+
+STATE_FILE=/run/comos/devarea.state
+DEV_CONF=/etc/comos/devarea.conf
+MOUNT_POINT=/opt/comos-dev
+DEV_LABEL=COMOS_DEV
+DEV_MARKER=COMOS_DEV_AREA_V1
+
+COMOS_PROFILE="unknown"
+COMOS_DEV_MODE="partuuid-explicit"
+COMOS_DEV_DEVICE=""
+COMOS_DEV_PARTUUID=""
+COMOS_DEV_FS_UUID=""
+
+write_devarea_state() {
+    comos_write_state "$STATE_FILE" \
+        "SCHEMA=comos.devarea.state.v1" \
+        "STATE=$1" \
+        "CAUSE=$2" \
+        "PROFILE=$COMOS_PROFILE" \
+        "DEVICE=$3" \
+        "PARTUUID=$4" \
+        "FS_UUID=$5" \
+        "MOUNT_OPTS=$6"
+}
+
+fail_closed() {
+    _cause=$1
+    _msg=$2
+    _dev=${3:-none}
+    _partuuid=${4:-none}
+    _fsuuid=${5:-none}
+    if mountpoint -q "$MOUNT_POINT"; then
+        umount "$MOUNT_POINT" || :
+    fi
+    write_devarea_state "UNAVAILABLE" "$_cause" "$_dev" "$_partuuid" "$_fsuuid" "none"
+    printf 'COMOS devarea UNAVAILABLE (%s): %s\n' "$_cause" "$_msg"
+    exit 1
+}
+
+load_config() {
+    if [ -f /etc/comos/profile.conf ] && [ ! -L /etc/comos/profile.conf ]; then
+        COMOS_PROFILE=$(comos_read_kv /etc/comos/profile.conf COMOS_PROFILE || printf 'unknown')
+    fi
+    if [ -f "$DEV_CONF" ] && [ ! -L "$DEV_CONF" ]; then
+        while IFS='=' read -r _k _v || [ -n "$_k" ]; do
+            case "$_k" in
+                ""|\#*) continue ;;
+                COMOS_DEV_MODE) COMOS_DEV_MODE=$_v ;;
+                COMOS_DEV_DEVICE) COMOS_DEV_DEVICE=$_v ;;
+                COMOS_DEV_PARTUUID) COMOS_DEV_PARTUUID=$_v ;;
+                COMOS_DEV_FS_UUID) COMOS_DEV_FS_UUID=$_v ;;
+                *) fail_closed "devconf-invalid" "unknown key in devarea.conf: $_k" ;;
+            esac
+        done < "$DEV_CONF"
+    fi
+}
+
+extract_blkid_field() {
+    printf '%s\n' "$1" | sed -n "s/.*[[:space:]]${2}=\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+case "${1:-}" in
+start)
+    load_config
+    if mountpoint -q "$MOUNT_POINT"; then
+        write_devarea_state "UNAVAILABLE" "already-mounted" "none" "none" "none" "none"
+        exit 1
+    fi
+
+    DEV=""
+    PARTUUID="none"
+    FS_UUID="none"
+
+    CMD_PARTUUID=""
+    if CMD_PARTUUID=$(comos_cmdline_get "comos.dev_partuuid"); then
+        COMOS_DEV_MODE="partuuid-explicit"
+        COMOS_DEV_PARTUUID="$CMD_PARTUUID"
+    elif [ $? -eq 2 ]; then
+        fail_closed "partuuid-invalid" "invalid comos.dev_partuuid kernel parameter"
+    fi
+
+    case "$COMOS_DEV_MODE" in
+    virtio-dedicated)
+        [ "$COMOS_DEV_DEVICE" = "/dev/vdc" ] || fail_closed "invalid-device-policy" "virtio-dedicated devarea requires /dev/vdc"
+        [ -b "$COMOS_DEV_DEVICE" ] || fail_closed "absent-device" "virtual dev disk $COMOS_DEV_DEVICE absent"
+        DEV="$COMOS_DEV_DEVICE"
+        ;;
+    partuuid-explicit)
+        if [ -z "$COMOS_DEV_PARTUUID" ]; then
+            write_devarea_state "UNAVAILABLE" "devarea-unconfigured" "none" "none" "none" "none"
+            printf 'COMOS devarea UNAVAILABLE (devarea-unconfigured): no comos.dev_partuuid set\n'
+            exit 0
+        fi
+        comos_is_uuid "$COMOS_DEV_PARTUUID" || fail_closed "partuuid-invalid" "malformed dev PARTUUID: $COMOS_DEV_PARTUUID"
+        PARTUUID=$(comos_lower "$COMOS_DEV_PARTUUID")
+        rc=0
+        DEV=$(comos_find_partuuid "$PARTUUID") || rc=$?
+        if [ "$rc" -eq 1 ]; then
+            fail_closed "partuuid-not-found" "no partition found for dev PARTUUID=$PARTUUID" "none" "$PARTUUID"
+        elif [ "$rc" -eq 2 ]; then
+            fail_closed "partuuid-ambiguous" "duplicate dev PARTUUID=$PARTUUID detected" "none" "$PARTUUID"
+        elif [ "$rc" -ne 0 ] || [ ! -b "$DEV" ]; then
+            fail_closed "partuuid-not-block" "resolved path is not a block device" "${DEV:-none}" "$PARTUUID"
+        fi
+        ;;
+    *)
+        fail_closed "unsupported-dev-mode" "unsupported COMOS_DEV_MODE=$COMOS_DEV_MODE"
+        ;;
+    esac
+
+    ROOT_MM=$(comos_root_dev_majmin || printf '')
+    DATA_DEV=$(comos_read_kv /run/comos/storage.state DEVICE || printf '')
+    DEV_MM=$(comos_dev_majmin "$DEV" || printf '')
+    [ -n "$ROOT_MM" ] && [ -n "$DEV_MM" ] || \
+        fail_closed "device-identity-unknown" "cannot establish device major/minor" "$DEV" "$PARTUUID"
+    if [ "$ROOT_MM" = "$DEV_MM" ]; then
+        fail_closed "devarea-matches-root" "dev area device matches root filesystem" "$DEV" "$PARTUUID"
+    fi
+    if [ -n "$DATA_DEV" ] && [ "$DATA_DEV" = "$DEV" ]; then
+        fail_closed "devarea-matches-data" "dev area device matches /data volume" "$DEV" "$PARTUUID"
+    fi
+    # Also reject aliases of any already mounted block volume in this namespace.
+    [ -r /proc/self/mountinfo ] || fail_closed "mountinfo-unavailable" "cannot check device use" "$DEV" "$PARTUUID"
+    if awk -v mm="$DEV_MM" '$3 == mm { found=1 } END { exit !found }' /proc/self/mountinfo; then
+        fail_closed "device-already-mounted" "dev area device is already mounted" "$DEV" "$PARTUUID"
+    fi
+
+    META=$(blkid "$DEV" 2>/dev/null || printf '')
+    case "$META" in
+        *'TYPE="ext4"'*) ;;
+        *) fail_closed "fs-or-label-mismatch" "device $DEV is not ext4" "$DEV" "$PARTUUID" ;;
+    esac
+    case "$META" in
+        *"LABEL=\"${DEV_LABEL}\""*) ;;
+        *) fail_closed "fs-or-label-mismatch" "device $DEV missing label $DEV_LABEL" "$DEV" "$PARTUUID" ;;
+    esac
+    FS_UUID=$(extract_blkid_field "$META" "UUID")
+    [ -n "$FS_UUID" ] || FS_UUID="none"
+    if [ -n "$COMOS_DEV_FS_UUID" ] && [ "$(comos_lower "$FS_UUID")" != "$(comos_lower "$COMOS_DEV_FS_UUID")" ]; then
+        fail_closed "fsuuid-mismatch" "filesystem UUID mismatch on $DEV" "$DEV" "$PARTUUID" "$FS_UUID"
+    fi
+
+    # Prepared by post-build: never chmod or create directories on the RO root.
+    [ -d "$MOUNT_POINT" ] && [ ! -L "$MOUNT_POINT" ] || \
+        fail_closed "mountpoint-invalid" "missing prepared mountpoint" "$DEV" "$PARTUUID" "$FS_UUID"
+    # Inspect the marker before any journal replay or writable mount.
+    mount -t ext4 -o ro,noload,nosuid,nodev,noexec "$DEV" "$MOUNT_POINT" || \
+        fail_closed "mount-failed" "read-only mount failed for $DEV" "$DEV" "$PARTUUID" "$FS_UUID"
+
+    [ ! -L "${MOUNT_POINT}/.comos-dev-layout" ] && [ -f "${MOUNT_POINT}/.comos-dev-layout" ] || \
+        fail_closed "marker-invalid" "missing or symlinked .comos-dev-layout" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(stat -c %s "${MOUNT_POINT}/.comos-dev-layout")" = 18 ] || \
+        fail_closed "marker-invalid" "invalid .comos-dev-layout size" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(cat "${MOUNT_POINT}/.comos-dev-layout")" = "$DEV_MARKER" ] || \
+        fail_closed "marker-invalid" "invalid .comos-dev-layout content" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(stat -c '%u:%g:%a' "$MOUNT_POINT")" = 0:0:755 ] || \
+        fail_closed "devarea-root-invalid" "$MOUNT_POINT must be 0:0:755" "$DEV" "$PARTUUID" "$FS_UUID"
+
+    umount "$MOUNT_POINT" || fail_closed "unmount-failed" "read-only inspection" "$DEV" "$PARTUUID" "$FS_UUID"
+    mount -t ext4 -o rw,nosuid,nodev "$DEV" "$MOUNT_POINT" || \
+        fail_closed "mount-failed" "writable mount failed" "$DEV" "$PARTUUID" "$FS_UUID"
+    # Recheck after journal replay. The explicit device remains the same.
+    [ ! -L "$MOUNT_POINT/.comos-dev-layout" ] && [ -f "$MOUNT_POINT/.comos-dev-layout" ] && \
+        [ "$(cat "$MOUNT_POINT/.comos-dev-layout")" = "$DEV_MARKER" ] && \
+        [ "$(stat -c '%u:%g:%a' "$MOUNT_POINT")" = 0:0:755 ] || \
+        fail_closed "marker-invalid" "layout changed after replay" "$DEV" "$PARTUUID" "$FS_UUID"
+
+    for sub_spec in "projects:1000:1000:700" "toolchains:0:0:755" "packages:1000:1000:700"; do
+        sub_name=${sub_spec%%:*}
+        rest=${sub_spec#*:}
+        sub_uid=${rest%%:*}
+        rest=${rest#*:}
+        sub_gid=${rest%%:*}
+        sub_mode=${rest#*:}
+        sub_path="${MOUNT_POINT}/${sub_name}"
+        [ ! -L "$sub_path" ] || fail_closed "subdir-invalid" "$sub_path must not be a symlink" "$DEV" "$PARTUUID" "$FS_UUID"
+        if [ ! -e "$sub_path" ]; then
+            mkdir -m "0${sub_mode}" "$sub_path" || fail_closed "subdir-invalid" "mkdir $sub_path failed" "$DEV" "$PARTUUID" "$FS_UUID"
+            chown "${sub_uid}:${sub_gid}" "$sub_path" || fail_closed "subdir-invalid" "chown $sub_path failed" "$DEV" "$PARTUUID" "$FS_UUID"
+            fsync "$sub_path" && fsync "$MOUNT_POINT" || fail_closed "subdir-invalid" "fsync $sub_path failed" "$DEV" "$PARTUUID" "$FS_UUID"
+        fi
+        [ -d "$sub_path" ] && [ "$(stat -c '%u:%g:%a' "$sub_path")" = "${sub_uid}:${sub_gid}:${sub_mode}" ] || \
+            fail_closed "subdir-invalid" "$sub_path ownership/mode mismatch" "$DEV" "$PARTUUID" "$FS_UUID"
+    done
+
+    write_devarea_state "READY" "verified-devarea-ext4" "$DEV" "$PARTUUID" "$FS_UUID" "rw,nosuid,nodev"
+    printf 'COMOS devarea READY (%s)\n' "$MOUNT_POINT"
+    ;;
+stop)
+    load_config || :
+    if mountpoint -q "$MOUNT_POINT"; then
+        sync
+        umount "$MOUNT_POINT"
+    fi
+    write_devarea_state "UNAVAILABLE" "stopped" "none" "none" "none" "none"
+    ;;
+*)
+    exit 2
+    ;;
+esac
+

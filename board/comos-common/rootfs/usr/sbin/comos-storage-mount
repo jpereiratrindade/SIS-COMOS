@@ -1,0 +1,227 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Shared storage mount validator for COMOS-W / COMOS-S.
+# Never formats disks. Fails closed on ambiguity or invalid layout.
+set -eu
+
+. /usr/lib/comos/storage.sh
+
+STATE_FILE=/run/comos/storage.state
+PROFILE_CONF=/etc/comos/profile.conf
+
+COMOS_PROFILE="unknown"
+COMOS_ROLE=""
+COMOS_STORAGE_MODE=""
+COMOS_DATA_DEVICE=""
+COMOS_DATA_PARTUUID=""
+COMOS_DATA_FS_UUID=""
+COMOS_DATA_LABEL=""
+COMOS_DATA_MARKER=""
+COMOS_DATA_VOLATILE_FALLBACK="no"
+COMOS_ALLOW_PASSWORDLESS_ROOT="no"
+
+write_storage_state() {
+    _state=$1
+    _cause=$2
+    _dev=$3
+    _partuuid=$4
+    _fsuuid=$5
+    _opts=$6
+    comos_write_state "$STATE_FILE" \
+        "SCHEMA=comos.storage.state.v1" \
+        "STATE=$_state" \
+        "CAUSE=$_cause" \
+        "PROFILE=$COMOS_PROFILE" \
+        "DEVICE=$_dev" \
+        "PARTUUID=$_partuuid" \
+        "FS_UUID=$_fsuuid" \
+        "MOUNT_OPTS=$_opts"
+}
+
+fail_closed() {
+    _cause=$1
+    _msg=$2
+    _dev=${3:-none}
+    _partuuid=${4:-none}
+    _fsuuid=${5:-none}
+    if mountpoint -q /data; then
+        umount /data || :
+    fi
+    write_storage_state "UNAVAILABLE" "$_cause" "$_dev" "$_partuuid" "$_fsuuid" "none"
+    printf 'COMOS data UNAVAILABLE (%s): %s\n' "$_cause" "$_msg"
+    exit 1
+}
+
+load_profile() {
+    [ -f "$PROFILE_CONF" ] && [ ! -L "$PROFILE_CONF" ] || fail_closed "profile-missing" "missing /etc/comos/profile.conf"
+    while IFS='=' read -r _k _v || [ -n "$_k" ]; do
+        case "$_k" in
+            ""|\#*) continue ;;
+            COMOS_PROFILE) COMOS_PROFILE=$_v ;;
+            COMOS_ROLE) COMOS_ROLE=$_v ;;
+            COMOS_STORAGE_MODE) COMOS_STORAGE_MODE=$_v ;;
+            COMOS_DATA_DEVICE) COMOS_DATA_DEVICE=$_v ;;
+            COMOS_DATA_PARTUUID) COMOS_DATA_PARTUUID=$_v ;;
+            COMOS_DATA_FS_UUID) COMOS_DATA_FS_UUID=$_v ;;
+            COMOS_DATA_LABEL) COMOS_DATA_LABEL=$_v ;;
+            COMOS_DATA_MARKER) COMOS_DATA_MARKER=$_v ;;
+            COMOS_DATA_VOLATILE_FALLBACK) COMOS_DATA_VOLATILE_FALLBACK=$_v ;;
+            COMOS_ALLOW_PASSWORDLESS_ROOT) COMOS_ALLOW_PASSWORDLESS_ROOT=$_v ;;
+            *) fail_closed "profile-invalid" "unknown key in profile.conf: $_k" ;;
+        esac
+    done < "$PROFILE_CONF"
+}
+
+extract_blkid_field() {
+    _meta=$1
+    _field=$2
+    printf '%s\n' "$_meta" | sed -n "s/.*[[:space:]]${_field}=\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+case "${1:-}" in
+start)
+    load_profile
+    case "$COMOS_ROLE" in
+        workstation) LAYOUT=.comos-w-layout; ROLE_DIR=workstation; DIR_CAUSE=workstation-dir-invalid; EXPECT_LABEL=COMOS_W_DATA; EXPECT_MARKER=COMOS_W_DATA_V1 ;;
+        server) LAYOUT=.comos-s-layout; ROLE_DIR=server; DIR_CAUSE=server-dir-invalid; EXPECT_LABEL=COMOS_S_DATA; EXPECT_MARKER=COMOS_S_DATA_V1 ;;
+        *) fail_closed "profile-invalid" "unsupported COMOS_ROLE" ;;
+    esac
+    [ "$COMOS_DATA_LABEL" = "$EXPECT_LABEL" ] && [ "$COMOS_DATA_MARKER" = "$EXPECT_MARKER" ] || fail_closed "profile-invalid" "role/layout mismatch"
+    if [ "$COMOS_ROLE" = server ] && [ "$COMOS_DATA_VOLATILE_FALLBACK" != no ]; then
+        fail_closed "profile-invalid" "server requires persistent data"
+    fi
+    if mountpoint -q /data; then
+        write_storage_state "UNAVAILABLE" "already-mounted" "none" "none" "none" "none"
+        printf 'COMOS data UNAVAILABLE (already-mounted): /data is already mounted\n'
+        exit 1
+    fi
+
+    DEV=""
+    PARTUUID="none"
+    FS_UUID="none"
+
+    case "$COMOS_STORAGE_MODE" in
+    virtio-dedicated)
+        [ "$COMOS_DATA_DEVICE" = "/dev/vdb" ] || fail_closed "invalid-device-policy" "virtio-dedicated requires /dev/vdb"
+        [ -b "$COMOS_DATA_DEVICE" ] || fail_closed "absent-device" "virtual data disk $COMOS_DATA_DEVICE absent; console only"
+        DEV="$COMOS_DATA_DEVICE"
+        ROOT_MM=$(comos_root_dev_majmin || printf '')
+        DATA_MM=$(comos_dev_majmin "$DEV" || printf '')
+        if [ -n "$ROOT_MM" ] && [ -n "$DATA_MM" ] && [ "$ROOT_MM" = "$DATA_MM" ]; then
+            fail_closed "data-matches-root" "data device matches root filesystem" "$DEV"
+        fi
+        ;;
+    partuuid-explicit)
+        CMD_PARTUUID=""
+        if CMD_PARTUUID=$(comos_cmdline_get "comos.data_partuuid"); then
+            TARGET_PARTUUID="$CMD_PARTUUID"
+        else
+            rc=$?
+            if [ "$rc" -eq 2 ]; then
+                fail_closed "partuuid-invalid" "invalid comos.data_partuuid kernel parameter"
+            fi
+            TARGET_PARTUUID="$COMOS_DATA_PARTUUID"
+        fi
+
+        if [ -z "$TARGET_PARTUUID" ]; then
+            if [ "$COMOS_DATA_VOLATILE_FALLBACK" = "yes" ]; then
+                mount -t tmpfs -o rw,nosuid,nodev,noexec,mode=0755,size=64m tmpfs /data
+                mkdir -m 0700 /data/$ROLE_DIR
+                chown 1000:1000 /data/$ROLE_DIR
+                write_storage_state "VOLATILE" "volatile-live-session" "tmpfs" "none" "none" "rw,nosuid,nodev,noexec,mode=0755,size=64m"
+                printf 'COMOS data VOLATILE (tmpfs RAM only; no persistent data PARTUUID configured)\n'
+                exit 0
+            fi
+            fail_closed "partuuid-unconfigured" "no explicit data PARTUUID configured"
+        fi
+
+        comos_is_uuid "$TARGET_PARTUUID" || fail_closed "partuuid-invalid" "malformed data PARTUUID: $TARGET_PARTUUID"
+        PARTUUID=$(comos_lower "$TARGET_PARTUUID")
+        rc=0
+        DEV=$(comos_find_partuuid "$PARTUUID") || rc=$?
+        if [ "$rc" -eq 1 ]; then
+            fail_closed "partuuid-not-found" "no partition found for PARTUUID=$PARTUUID" "none" "$PARTUUID"
+        elif [ "$rc" -eq 2 ]; then
+            fail_closed "partuuid-ambiguous" "duplicate PARTUUID=$PARTUUID detected; refusing mount" "none" "$PARTUUID"
+        elif [ "$rc" -ne 0 ] || [ ! -b "$DEV" ]; then
+            fail_closed "partuuid-not-block" "resolved path is not a block device" "${DEV:-none}" "$PARTUUID"
+        fi
+
+        ROOT_MM=$(comos_root_dev_majmin || printf '')
+        DATA_MM=$(comos_dev_majmin "$DEV" || printf '')
+        if [ -n "$ROOT_MM" ] && [ -n "$DATA_MM" ] && [ "$ROOT_MM" = "$DATA_MM" ]; then
+            fail_closed "partuuid-matches-root" "target data partition matches root filesystem" "$DEV" "$PARTUUID"
+        fi
+        ;;
+    *)
+        fail_closed "unsupported-storage-mode" "unsupported COMOS_STORAGE_MODE=$COMOS_STORAGE_MODE"
+        ;;
+    esac
+
+    META=$(blkid "$DEV" 2>/dev/null || printf '')
+    case "$META" in
+        *'TYPE="ext4"'*) ;;
+        *) fail_closed "fs-or-label-mismatch" "device $DEV is not ext4" "$DEV" "$PARTUUID" ;;
+    esac
+    case "$META" in
+        *"LABEL=\"${COMOS_DATA_LABEL}\""*) ;;
+        *) fail_closed "fs-or-label-mismatch" "device $DEV missing label $COMOS_DATA_LABEL" "$DEV" "$PARTUUID" ;;
+    esac
+    FS_UUID=$(extract_blkid_field "$META" "UUID")
+    [ -n "$FS_UUID" ] || FS_UUID="none"
+
+    WANT_FS_UUID="$COMOS_DATA_FS_UUID"
+    if CMD_FS_UUID=$(comos_cmdline_get "comos.data_fsuuid"); then
+        WANT_FS_UUID="$CMD_FS_UUID"
+    fi
+    if [ -n "$WANT_FS_UUID" ] && [ "$(comos_lower "$FS_UUID")" != "$(comos_lower "$WANT_FS_UUID")" ]; then
+        fail_closed "fsuuid-mismatch" "filesystem UUID mismatch on $DEV" "$DEV" "$PARTUUID" "$FS_UUID"
+    fi
+
+    mount -t ext4 -o ro,noload,nosuid,nodev,noexec "$DEV" /data || \
+        fail_closed "mount-failed" "read-only mount failed for $DEV" "$DEV" "$PARTUUID" "$FS_UUID"
+
+    [ ! -L /data/$LAYOUT ] && [ -f /data/$LAYOUT ] || \
+        fail_closed "marker-invalid" "missing or symlinked .comos-w-layout" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(stat -c %s /data/$LAYOUT)" = 16 ] || \
+        fail_closed "marker-invalid" "invalid .comos-w-layout size" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(cat /data/$LAYOUT)" = "$COMOS_DATA_MARKER" ] || \
+        fail_closed "marker-invalid" "invalid .comos-w-layout content" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(stat -c '%u:%g:%a' /data)" = 0:0:755 ] || \
+        fail_closed "data-root-invalid" "/data must be owned 0:0 with mode 755" "$DEV" "$PARTUUID" "$FS_UUID"
+    umount /data || fail_closed "unmount-failed" "read-only inspection" "$DEV" "$PARTUUID" "$FS_UUID"
+    mount -t ext4 -o rw,nosuid,nodev,noexec "$DEV" /data || \
+        fail_closed "mount-failed" "mount failed for $DEV" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ ! -L /data/$LAYOUT ] && [ -f /data/$LAYOUT ] || \
+        fail_closed "marker-invalid" "missing or symlinked .comos-w-layout" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(stat -c %s /data/$LAYOUT)" = 16 ] || \
+        fail_closed "marker-invalid" "invalid .comos-w-layout size" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(cat /data/$LAYOUT)" = "$COMOS_DATA_MARKER" ] || \
+        fail_closed "marker-invalid" "invalid .comos-w-layout content" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ "$(stat -c '%u:%g:%a' /data)" = 0:0:755 ] || \
+        fail_closed "data-root-invalid" "/data must be owned 0:0 with mode 755" "$DEV" "$PARTUUID" "$FS_UUID"
+    [ ! -L /data/$ROLE_DIR ] || \
+        fail_closed "$DIR_CAUSE" "/data/$ROLE_DIR must not be a symlink" "$DEV" "$PARTUUID" "$FS_UUID"
+    if [ ! -e /data/$ROLE_DIR ]; then
+        mkdir -m 0700 /data/$ROLE_DIR || fail_closed "$DIR_CAUSE" "mkdir failed" "$DEV" "$PARTUUID" "$FS_UUID"
+        chown 1000:1000 /data/$ROLE_DIR || fail_closed "$DIR_CAUSE" "chown failed" "$DEV" "$PARTUUID" "$FS_UUID"
+        fsync /data/$ROLE_DIR && fsync /data || fail_closed "$DIR_CAUSE" "fsync failed" "$DEV" "$PARTUUID" "$FS_UUID"
+    fi
+    [ -d /data/$ROLE_DIR ] && [ "$(stat -c '%u:%g:%a' /data/$ROLE_DIR)" = 1000:1000:700 ] || \
+        fail_closed "$DIR_CAUSE" "/data/$ROLE_DIR must be 1000:1000:700" "$DEV" "$PARTUUID" "$FS_UUID"
+
+    write_storage_state "READY" "verified-persistent-ext4" "$DEV" "$PARTUUID" "$FS_UUID" "rw,nosuid,nodev,noexec"
+    printf 'COMOS data READY\n'
+    ;;
+stop)
+    load_profile || :
+    if mountpoint -q /data; then
+        sync
+        umount /data
+    fi
+    write_storage_state "UNAVAILABLE" "stopped" "none" "none" "none" "none"
+    ;;
+*)
+    exit 2
+    ;;
+esac

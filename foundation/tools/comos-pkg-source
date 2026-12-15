@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Host-side RPM/DNF5 acquisition. No installation, extraction or activation."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+SCHEMA = 'comos.pkg.acquisition.v1'
+TOKEN = re.compile(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,127}\Z')
+
+
+def token(value):
+    if not TOKEN.fullmatch(value):
+        raise ValueError('expected a simple package, repository or release name')
+    return value
+
+
+def unprivileged():
+    if os.geteuid() == 0:
+        raise ValueError('source acquisition must run as an ordinary user; no sudo')
+
+
+def command(argv, *, timeout=60):
+    # No shell, no install transaction; preserve native diagnostics as evidence.
+    env = dict(os.environ, LC_ALL='C')
+    return subprocess.run(argv, env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, errors='replace', timeout=timeout)
+
+
+def dnf_plan(name, release, repos, dest, dependencies=False):
+    name, release = token(name), token(release)
+    if not repos:
+        raise ValueError('explicit repositories required')
+    repos = [token(x) for x in repos]
+    dest = str(Path(dest).absolute())
+    argv = ['dnf5', '--no-plugins', '--releasever=' + release,
+            '--forcearch=x86_64', '--repo=' + ','.join(repos),
+            'download', '--arch=x86_64', '--arch=noarch', '--destdir=' + dest]
+    if dependencies:
+        argv += ['--resolve', '--alldeps']
+    return argv + [name]
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def inspect_rpm(path):
+    path = Path(path).absolute()
+    if not stat.S_ISREG(path.lstat().st_mode) or path.suffix != '.rpm':
+        raise ValueError('expected a regular .rpm file, not a link')
+    before = sha256_file(path)
+    fields = '%{NAME}\n%{EPOCH}\n%{VERSION}\n%{RELEASE}\n%{ARCH}\n'
+    query = command(['rpm', '-qp', '--queryformat', fields, str(path)])
+    if query.returncode:
+        raise ValueError('rpm metadata query failed: ' + query.stderr[:4096])
+    nevra = query.stdout.splitlines()
+    if len(nevra) != 5:
+        raise ValueError('unexpected RPM metadata')
+    checks = command(['rpmkeys', '--checksig', '--verbose', str(path)])
+    deps = command(['rpm', '-qpR', str(path)])
+    scripts = command(['rpm', '-qp', '--scripts', str(path)])
+    if deps.returncode or scripts.returncode:
+        raise ValueError('RPM inspection failed')
+    if sha256_file(path) != before:
+        raise ValueError('RPM changed during inspection')
+    return {'schema': SCHEMA, 'provider': 'rpm', 'file': path.name,
+            'sha256': before, 'bytes': path.stat().st_size,
+            'nevra': dict(zip(('name', 'epoch', 'version', 'release', 'arch'), nevra)),
+            'requires': deps.stdout.splitlines(),
+            'scriptlets_report': scripts.stdout[:65536],
+            'rpmkeys': {'exit_code': checks.returncode,
+                        'report': (checks.stdout + checks.stderr)[:65536]},
+            # rpmkeys exit 0 alone does not establish an approved signer or ABI.
+            'trust': 'REVIEW_REQUIRED', 'compatibility': 'UNKNOWN',
+            'activation': 'FORBIDDEN', 'installed': False}
+
+
+def download(args):
+    dest = Path(args.dest).absolute()
+    argv = dnf_plan(args.name, args.release, args.repo, dest, args.dependencies)
+    # Refuse existing paths: no mixing with an earlier acquisition.
+    dest.mkdir(mode=0o700, parents=False, exist_ok=False)
+    result = command(argv, timeout=900)
+    if result.returncode:
+        raise ValueError('DNF download failed; inspect partial directory: ' + result.stderr[-4096:])
+    packages = sorted(dest.glob('*.rpm'))
+    if not packages:
+        raise ValueError('DNF returned no RPMs')
+    evidence = {'schema': SCHEMA, 'provider': 'dnf5', 'argv': argv,
+                'release': args.release, 'repositories_requested': args.repo,
+                'requested': args.name, 'dependencies_requested': args.dependencies,
+                'packages': [inspect_rpm(p) for p in packages],
+                'trust': 'REVIEW_REQUIRED', 'compatibility': 'UNKNOWN',
+                'activation': 'FORBIDDEN', 'installed': False,
+                'note': 'Acquisition inventory, not a target dependency lock or signed admission decision.'}
+    with (dest / 'acquisition.json').open('x', encoding='utf-8') as f:
+        json.dump(evidence, f, indent=2, ensure_ascii=True)
+        f.write('\n')
+    return evidence
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest='action', required=True)
+    r = sub.add_parser('inspect-rpm'); r.add_argument('rpm', type=Path)
+    for action in ('plan-dnf', 'download-dnf'):
+        s = sub.add_parser(action)
+        s.add_argument('name'); s.add_argument('--release', required=True)
+        s.add_argument('--repo', action='append', required=True)
+        s.add_argument('--dest', type=Path, required=True)
+        s.add_argument('--dependencies', action='store_true')
+    a = p.parse_args()
+    try:
+        unprivileged()
+        if a.action == 'inspect-rpm':
+            out = inspect_rpm(a.rpm)
+        elif a.action == 'plan-dnf':
+            out = {'schema': SCHEMA, 'argv': dnf_plan(a.name, a.release, a.repo,
+                   a.dest, a.dependencies), 'executed': False, 'activation': 'FORBIDDEN'}
+        else:
+            out = download(a)
+        print(json.dumps(out, ensure_ascii=True, indent=2))
+        return 0
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print('comos-pkg-source: ' + str(exc), file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

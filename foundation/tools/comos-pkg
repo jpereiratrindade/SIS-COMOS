@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""COMOS-PKG CLI: offline-first, Ed25519-signed, generation-based package manager."""
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+LIB_DIR = Path(__file__).absolute().parents[1] / 'workstation'
+if not LIB_DIR.is_dir():
+    LIB_DIR = Path(__file__).resolve().parents[1] / 'python'
+if not LIB_DIR.is_dir():
+    LIB_DIR = Path('/usr/lib/comos')
+sys.path.insert(0, str(LIB_DIR))
+
+from pkg_manager import (
+    DEFAULT_ABI,
+    DEFAULT_ARCH,
+    DEFAULT_ROLE,
+    PkgStore,
+    build_repo_index,
+    default_pkg_root,
+    default_trust_dir,
+    init_store,
+    keygen,
+    pack_package,
+    verify_package,
+)
+
+
+def profile_role():
+    profile = Path('/etc/comos/profile.conf')
+    if not profile.is_file():
+        return DEFAULT_ROLE
+    roles = [line.split('=', 1)[1] for line in profile.read_text().splitlines()
+             if line.startswith('COMOS_ROLE=')]
+    if len(roles) != 1 or roles[0] not in ('workstation', 'server'):
+        raise SystemExit('invalid COMOS_ROLE in profile.conf')
+    return roles[0]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog='comos-pkg', description='COMOS-PKG package and extension manager')
+    parser.add_argument('--pkg-root', type=Path)
+    parser.add_argument('--trust-dir', type=Path)
+    parser.add_argument('--abi', default=None)
+    parser.add_argument('--arch', default=DEFAULT_ARCH)
+    parser.add_argument('--role', default=profile_role(), choices=('shared', 'workstation', 'server'))
+    sub = parser.add_subparsers(dest='cmd', required=True)
+
+    p_init = sub.add_parser('init', help='Initialize a private package store with a pinned Ed25519 key')
+    p_init.add_argument('--key', type=Path, required=True)
+    p_init.add_argument('--signer', required=True)
+    p_init.add_argument('--abi', dest='init_abi', default=DEFAULT_ABI)
+
+    p_kg = sub.add_parser('keygen', help='Generate Ed25519 signing keypair via OpenSSL')
+    p_kg.add_argument('signer')
+    p_kg.add_argument('--out-dir', type=Path, required=True)
+
+    p_pk = sub.add_parser('pack', help='Pack and sign a .comos-pkg.tar from source directory')
+    p_pk.add_argument('--manifest', type=Path, required=True)
+    p_pk.add_argument('--src', type=Path, required=True)
+    p_pk.add_argument('--key', type=Path, required=True)
+    p_pk.add_argument('--out', type=Path, required=True)
+
+    p_vf = sub.add_parser('verify', help='Verify package archive, Ed25519 signature, SHA-256, and ABI')
+    p_vf.add_argument('package', type=Path)
+
+    p_vi = sub.add_parser('verify-installed', help='Verify installed store object integrity and signature')
+    p_vi.add_argument('store_id')
+
+    p_in = sub.add_parser('install', help='Verify and install without activation by default')
+    p_in.add_argument('package', type=Path)
+    activation = p_in.add_mutually_exclusive_group()
+    activation.add_argument('--activate', dest='activate', action='store_true')
+    activation.add_argument('--no-activate', dest='activate', action='store_false')
+    p_in.set_defaults(activate=False)
+
+    p_ac = sub.add_parser('activate', help='Activate an installed store_id in a new generation')
+    p_ac.add_argument('store_id')
+
+    p_de = sub.add_parser('deactivate', help='Deactivate a package by name in a new generation')
+    p_de.add_argument('name')
+
+    p_rb = sub.add_parser('rollback', help='Create a new generation restoring a previous generation')
+    p_rb.add_argument('generation', nargs='?', type=int)
+
+    sub.add_parser('status', help='Show package store and active generation status')
+    sub.add_parser('list', help='List installed packages')
+    sub.add_parser('generations', help='List package generations')
+
+    p_ri = sub.add_parser('repo-index', help='Verify local repo packages and emit index.json')
+    p_ri.add_argument('repo_dir', type=Path)
+
+    args = parser.parse_args()
+    pkg_root = args.pkg_root or default_pkg_root()
+    trust_dir = args.trust_dir or default_trust_dir(pkg_root)
+
+    try:
+        if args.cmd == 'init':
+            out = init_store(pkg_root, args.key, args.signer, abi=args.init_abi)
+        elif args.cmd == 'keygen':
+            out = keygen(args.signer, args.out_dir)
+        elif args.cmd == 'pack':
+            meta = json.loads(args.manifest.read_text(encoding='utf-8'))
+            out = pack_package(meta, args.src, args.key, args.out)
+        else:
+            store = PkgStore(pkg_root, trust_dir=trust_dir, abi=args.abi, arch=args.arch, role=args.role)
+            if args.cmd == 'verify':
+                man, _, _, _ = verify_package(
+                    args.package,
+                    trust_dir,
+                    expect_abi=store.abi,
+                    expect_arch=args.arch,
+                    expect_role=args.role,
+                )
+                out = {'verified': True, 'manifest': man}
+            elif args.cmd == 'verify-installed':
+                man = store.verify_installed(args.store_id)
+                out = {'verified': True, 'store_id': args.store_id, 'manifest': man}
+            elif args.cmd == 'install':
+                out = store.install(args.package, activate=args.activate)
+            elif args.cmd == 'activate':
+                out = store.activate(args.store_id)
+            elif args.cmd == 'deactivate':
+                out = store.deactivate(args.name)
+            elif args.cmd == 'rollback':
+                out = store.rollback(args.generation)
+            elif args.cmd == 'status':
+                out = store.status()
+            elif args.cmd == 'list':
+                out = store.list_installed()
+            elif args.cmd == 'generations':
+                out = store.list_generations()
+            elif args.cmd == 'repo-index':
+                out = build_repo_index(
+                    args.repo_dir,
+                    trust_dir,
+                    expect_abi=store.abi,
+                    expect_arch=args.arch,
+                    expect_role=args.role,
+                )
+            else:
+                return 2
+        print(json.dumps(out, indent=2, ensure_ascii=True))
+        return 0
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        print(f'comos-pkg: {exc}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

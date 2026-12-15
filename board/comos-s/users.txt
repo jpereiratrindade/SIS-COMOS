@@ -1,0 +1,1 @@
+comoss 1000 comoss 1000 ! /data/server /bin/sh - COMOS-S dedicated development account

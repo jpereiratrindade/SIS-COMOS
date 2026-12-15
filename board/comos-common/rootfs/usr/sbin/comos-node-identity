@@ -1,0 +1,99 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Per-installation node identity manager for COMOS-W / COMOS-S.
+set -eu
+
+. /usr/lib/comos/storage.sh
+
+STORAGE_STATE_FILE=/run/comos/storage.state
+IDENTITY_STATE_FILE=/run/comos/identity.state
+IDENTITY_DIR=/data/identity
+IDENTITY_FILE=/data/identity/node.id
+
+write_identity_state() {
+    comos_write_state "$IDENTITY_STATE_FILE" \
+        "SCHEMA=comos.identity.state.v1" \
+        "STATE=$1" \
+        "SCOPE=$2" \
+        "NODE_ID=$3" \
+        "CAUSE=$4"
+}
+
+gen_node_id() {
+    [ -r /proc/sys/kernel/random/uuid ] || return 1
+    _id=$(tr -d '-' < /proc/sys/kernel/random/uuid | tr 'A-F' 'a-f')
+    comos_is_node_id "$_id" || return 1
+    printf '%s\n' "$_id"
+}
+
+case "${1:-start}" in
+start)
+    STORAGE_STATE=$(comos_read_kv "$STORAGE_STATE_FILE" "STATE" || printf 'UNAVAILABLE')
+    case "$STORAGE_STATE" in
+    READY)
+        [ ! -L "$IDENTITY_DIR" ] || {
+            write_identity_state "UNAVAILABLE" "none" "none" "identity-dir-invalid"
+            exit 1
+        }
+        if [ ! -e "$IDENTITY_DIR" ]; then
+            mkdir -m 0755 "$IDENTITY_DIR"
+            chown 0:0 "$IDENTITY_DIR"
+            fsync "$IDENTITY_DIR"
+            fsync /data
+        fi
+        [ -d "$IDENTITY_DIR" ] && [ "$(stat -c '%u:%g:%a' "$IDENTITY_DIR")" = 0:0:755 ] || {
+            write_identity_state "UNAVAILABLE" "none" "none" "identity-dir-invalid"
+            exit 1
+        }
+        if [ ! -e "$IDENTITY_FILE" ]; then
+            NEW_ID=$(gen_node_id) || {
+                write_identity_state "UNAVAILABLE" "none" "none" "uuid-generation-failed"
+                exit 1
+            }
+            TMP_ID="${IDENTITY_DIR}/.node.id.tmp.$$"
+            printf '%s\n' "$NEW_ID" > "$TMP_ID"
+            chown 0:0 "$TMP_ID"
+            chmod 0644 "$TMP_ID"
+            fsync "$TMP_ID"
+            mv -f "$TMP_ID" "$IDENTITY_FILE"
+            fsync "$IDENTITY_DIR"
+        fi
+        [ ! -L "$IDENTITY_FILE" ] && [ -f "$IDENTITY_FILE" ] || {
+            write_identity_state "UNAVAILABLE" "none" "none" "node-id-invalid"
+            exit 1
+        }
+        [ "$(stat -c '%u:%g:%a:%s' "$IDENTITY_FILE")" = 0:0:644:33 ] || {
+            write_identity_state "UNAVAILABLE" "none" "none" "node-id-invalid"
+            exit 1
+        }
+        NODE_ID=$(cat "$IDENTITY_FILE")
+        comos_is_node_id "$NODE_ID" || {
+            write_identity_state "UNAVAILABLE" "none" "none" "node-id-invalid"
+            exit 1
+        }
+        write_identity_state "READY" "persistent" "$NODE_ID" "verified-persistent-identity"
+        printf 'COMOS identity READY (persistent)\n'
+        ;;
+    VOLATILE)
+        NODE_ID=$(gen_node_id) || {
+            write_identity_state "UNAVAILABLE" "none" "none" "uuid-generation-failed"
+            exit 1
+        }
+        write_identity_state "EPHEMERAL" "ephemeral" "$NODE_ID" "volatile-live-session"
+        printf 'COMOS identity EPHEMERAL (volatile live session)\n'
+        ;;
+    *)
+        write_identity_state "UNAVAILABLE" "none" "none" "storage-unavailable"
+        printf 'COMOS identity UNAVAILABLE (storage-unavailable)\n'
+        exit 1
+        ;;
+    esac
+    ;;
+stop)
+    write_identity_state "UNAVAILABLE" "none" "none" "stopped"
+    ;;
+*)
+    exit 2
+    ;;
+esac
+
