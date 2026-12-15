@@ -34,3 +34,45 @@ the supplied selective build/deploy tools with configuration/source fingerprints
 
 W consumes an exact reviewed Foundation commit. No main merge or acceptance tag
 until native image, QEMU lifecycle/recovery and appropriate hardware gates pass.
+
+## Permanent part operations
+
+`build-system/comos-parts --workspace W --spec W/contracts/workstation-parts.json`
+provides the active composition engine. The Foundation owns BUILD, BUILD STATE,
+PROVENANCE and execution receipts; W owns only its JSON part declarations and
+thin adapters. This engine supersedes the alpha.2 assembly workflow for GRAPH.
+The alpha.2 deploy tool is retained as an explicit, separately invoked host tool.
+
+- SESSION creates a deterministic root-owned overlay archive and manifest. It
+  performs no make invocation and does not install into the cache or live system.
+- GRAPH resyncs/rebuilds only sis-graph. It does not silently compose a disk.
+- KERNEL requests only linux-reconfigure; kernel fragments are re-evaluated.
+- BOOT regenerates initramfs/EFI/disk from finalized rootfs and existing kernel.
+  It requires effective RAM boot capabilities and reconciled configuration.
+- ASSEMBLY performs Buildroot finalization and image checks. It may build missing
+  dependencies, so actual logs/stamps remain the evidence of what happened.
+
+`migrate-plan` is read-only. `migrate` writes a receipt admitting reuse by part;
+original pin/config/images remain untouched. Only Foundation commits whose
+changes are confined to host tools/docs/tests can cross the old pin without a
+base rebuild. Active Qt, toolchain/defconfig changes beyond the explicitly
+recognized additive BusyBox fragment, and Foundation runtime changes fail closed.
+A migration receipt is not proof that the cache matches every source or boots.
+
+`reconcile` backs up .config, applies the enumerated fragment delta and runs only
+olddefconfig. Undeclared option changes restore .config. No package is built.
+Missing effective kernel capabilities continue to block BOOT/ASSEMBLY; choose
+KERNEL explicitly. Missing BusyBox applets require its explicit selective rebuild
+before admission. Reinspect after each operation. Existing artifacts are never
+represented as having been rebuilt merely because a receipt exists.
+
+Changed recipes/composition invalidate admission. Package source differences are
+reported; BOOT/ASSEMBLY refuse an obsolete GRAPH source cache. New empty outputs
+require an explicit `build --allow-full-build` for their first complete build;
+SESSION and ASSEMBLY never silently bootstrap a base.
+
+Execution records retain requested commands, exact input fingerprints, dependency
+names, before/after protected artifacts and package stamps, changed artifact
+hashes, log path and elapsed time. Failed validation never advances a successful
+part receipt. These records prove host operations only; staging is not activation,
+unit tests are not QEMU/hardware acceptance, and hashes are not signatures.
