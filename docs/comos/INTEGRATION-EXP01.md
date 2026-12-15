@@ -76,3 +76,33 @@ names, before/after protected artifacts and package stamps, changed artifact
 hashes, log path and elapsed time. Failed validation never advances a successful
 part receipt. These records prove host operations only; staging is not activation,
 unit tests are not QEMU/hardware acceptance, and hashes are not signatures.
+
+## Installation and runtime diagnostics
+
+SESSION `--candidate-rootfs` installs declared scripts into a new private EXT4
+copy with debugfs, without mounts/root access. Original rootfs and cache binaries
+remain untouched. It verifies regular-file type, UID/GID 0, mode and read-back,
+preserves passwd/shadow/group/inittab/fstab/profile contents, and compares cached
+GRAPH/Weston/Wayland binaries inside the copy. Credential contents are kept only
+in memory and never included in receipts. This is candidate-image installation,
+not activation on the workstation or acceptance of its graphical behavior.
+
+The W direct-kernel QEMU smoke booted this candidate with the existing kernel,
+read-only snapshot disk and no network. It reached login and demonstrated console
+fallback. Weston DRM/Pixman/seatd initialized, but GRAPH initially failed because
+its internal shared libraries were not installed. W now installs those libraries
+and its post-build hook checks target ELF closure through this Foundation's
+`scripts/check-target-elf.py`. The checker inspects ELF/RUNPATH in the target
+root without executing target code. It is not a compositor or rendering test.
+
+A separate selective GRAPH rebuild installed the corrected client/libraries.
+The follow-up `graph-verify` validates an existing matching cache without rebuilding
+it. New full-image/RAM/graphical acceptance remains pending; the old finalized
+rootfs must not be treated as containing that later target installation.
+
+The actual olddefconfig migration also exposed source-version metadata drift.
+Only the exact COMOS_W/ELO_OS version keys are exempted from behavioral-delta
+rejection and their changes are recorded. All authority/package/toolchain changes
+remain gated. Rejected proposals are retained privately; .config is restored.
+The accepted reconciliation changed the declared BusyBox fragment and descriptive
+source-version labels, with no protected package/binary changes.
