@@ -68,7 +68,7 @@ def runtime_foundation_delta(common, old, new):
     names = state.git(common, 'diff', '--name-only', old, new).decode().splitlines()
     host_prefixes = ('build-system/', 'docs/', 'tests/')
     host_modules = {'foundation/python/build_state.py', 'foundation/python/provenance.py', 'foundation/python/part_image.py',
-                    'foundation/python/parts_build.py'}
+                    'foundation/python/parts_build.py', 'foundation/python/elf_closure.py', 'scripts/check-target-elf.py'}
     return [n for n in names if not n.startswith(host_prefixes) and n not in host_modules]
 
 
@@ -381,8 +381,14 @@ def main(argv=None):
                        TARGET_DIR=str(out/'target'), BINARIES_DIR=str(out/'images'), BR2_CONFIG=str(out/'.config'))
             command = ['env']+[k+'='+v for k,v in env.items() if k in ('HOST_DIR','BUILD_DIR','TARGET_DIR','BINARIES_DIR','BR2_CONFIG')]+[str(root/spec['boot_script'])]
             execute_logged(root, out, spec, part, [command], lambda: verify_image(root, out), command_cwd=br); return
-        record = execute_logged(root, out, spec, part, commands_for(part, make),
-                       lambda: verify_image(root, out) if part == 'assembly' else {'status': 'built-not-activated'})
+        def validate_result():
+            if part == 'assembly': return verify_image(root, out)
+            if part == 'graph':
+                import elf_closure
+                closure = elf_closure.verify(out/'target', spec.get('elf_entries', ['/usr/bin/sis-graph-wayland']))
+                return {'status': 'built-not-activated', 'elf_closure': closure}
+            return {'status': 'built-not-activated'}
+        record = execute_logged(root, out, spec, part, commands_for(part, make), validate_result)
         if part in ('kernel', 'graph', 'assembly'):
             updated = migration_plan(root, common, out, spec, br)
             state.write_json(out/'.comos-cache-migration.json', updated)
