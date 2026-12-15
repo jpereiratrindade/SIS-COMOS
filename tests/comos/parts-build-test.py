@@ -93,5 +93,47 @@ class Parts(unittest.TestCase):
         path = self.out/'.config'; path.write_text('# BR2_TARGET_ENABLE_ROOT_LOGIN is not set\nBR2_x86_64=y\n')
         self.assertEqual(parts.effective(path)['BR2_TARGET_ENABLE_ROOT_LOGIN'], 'n')
 
+    def migration_setup(self):
+        self.spec.update(defconfig='defconfig', policy='policy.py')
+        (self.root/'policy.py').write_text('pass\n')
+        (self.root/'defconfig').write_text('BR2_PACKAGE_SIS_GRAPH=y\n')
+        (self.out/'.comos-graph-profile').write_text('old\n')
+        return patch.object(state, 'revision', return_value={'commit': 'new', 'dirty': False})
+
+    def test_cache_admission_keeps_missing_boot_explicit(self):
+        revision = self.migration_setup()
+        with revision, patch.object(parts, 'runtime_foundation_delta', return_value=[]):
+            result = parts.migration_plan(self.root, self.root/'common', self.out, self.spec, self.root/'br')
+        self.assertEqual(result['admission'], 'parts-only')
+        self.assertIn('session', result['allowed_operations'])
+        self.assertTrue(result['boot_gaps'])
+
+    def test_runtime_foundation_change_refuses_cache(self):
+        revision = self.migration_setup()
+        with revision, patch.object(parts, 'runtime_foundation_delta', return_value=['foundation/python/storage.py']):
+            result = parts.migration_plan(self.root, self.root/'common', self.out, self.spec, self.root/'br')
+        self.assertEqual(result['admission'], 'refused')
+        self.assertFalse(result['allowed_operations'])
+
+    def test_toolchain_change_refuses_cache(self):
+        revision = self.migration_setup()
+        (self.root/'defconfig').write_text('BR2_PACKAGE_SIS_GRAPH=y\nBR2_TOOLCHAIN_EXTERNAL_NEW=y\n')
+        with revision, patch.object(parts, 'runtime_foundation_delta', return_value=[]):
+            result = parts.migration_plan(self.root, self.root/'common', self.out, self.spec, self.root/'br')
+        self.assertEqual(result['admission'], 'refused')
+        self.assertIn('BR2_TOOLCHAIN_EXTERNAL_NEW', result['unsupported_changes'])
+
+    def test_host_changes_do_not_mask_runtime_changes(self):
+        with patch.object(state, 'git', return_value=b'build-system/comos-parts\nfoundation/python/parts_build.py\nfoundation/python/pkg_manager.py\n'):
+            self.assertEqual(parts.runtime_foundation_delta(self.root, 'old', 'new'), ['foundation/python/pkg_manager.py'])
+
+    def test_current_fragment_requirements_are_checked(self):
+        fragment = self.root/'board/comos-w-live/linux.fragment'
+        fragment.parent.mkdir(parents=True)
+        fragment.write_text('CONFIG_SECCOMP=y\n')
+        cached = self.out/'build/linux-test/.config'; cached.parent.mkdir(parents=True)
+        cached.write_text('# CONFIG_SECCOMP is not set\n')
+        self.assertIn('board/comos-w-live/linux.fragment:CONFIG_SECCOMP=y', parts.fragment_gaps(self.root, self.out))
+
 
 if __name__ == '__main__': unittest.main(verbosity=2)

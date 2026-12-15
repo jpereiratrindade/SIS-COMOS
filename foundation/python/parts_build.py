@@ -89,6 +89,21 @@ def boot_gaps(out):
     return gaps
 
 
+def fragment_gaps(root, out):
+    gaps = []
+    for source, pattern in [('board/comos-w-live/linux.fragment', 'linux-*/.config'),
+                            ('board/comos-w/busybox.fragment', 'busybox-*/.config'),
+                            ('board/comos-w-live/busybox-boot.fragment', 'busybox-*/.config')]:
+        fragment = root/source
+        configs = list((out/'build').glob(pattern))
+        if not fragment.is_file() or len(configs) != 1: continue
+        compiled = effective(configs[0])
+        for key, value in effective(fragment).items():
+            if compiled.get(key, 'n') != value:
+                gaps.append(source+':'+key+'='+value)
+    return gaps
+
+
 def migration_plan(root, common, out, spec, br):
     config = out/'.config'
     if not config.is_file():
@@ -122,7 +137,7 @@ def migration_plan(root, common, out, spec, br):
         cached = graph_dir[0]/name.removeprefix('graph/') if len(graph_dir) == 1 else None
         if not cached or not cached.is_file() or state.sha(root/name) != state.sha(cached):
             graph_changes.append(name)
-    gaps = boot_gaps(out)
+    gaps = sorted(set(boot_gaps(out) + fragment_gaps(root, out)))
     return {
         'schema': 'comos.cache.migration.v1', 'buildroot': str(br), 'output': str(out),
         'old_foundation_commit': old, 'foundation_commit': pin['commit'],
@@ -164,7 +179,7 @@ def package_part(root, out, spec, part):
     return {'archive': str(archive), 'sha256': state.sha(archive), 'manifest': str(dest/'manifest.json')}
 
 
-def execute_logged(root, out, spec, part, commands, operation):
+def execute_logged(root, out, spec, part, commands, operation, command_cwd=None):
     evidence = out/'comos-build-evidence'; evidence.mkdir(mode=0o700, exist_ok=True)
     run_id = str(time.time_ns()); start = time.monotonic()
     before = observed(out, spec['protected'])
@@ -180,7 +195,7 @@ def execute_logged(root, out, spec, part, commands, operation):
                 print('+', *command, flush=True)
                 env = dict(os.environ)
                 # No credential contents or full environment is ever recorded.
-                with subprocess.Popen(command, cwd=root, env=env, stdout=subprocess.PIPE,
+                with subprocess.Popen(command, cwd=command_cwd or root, env=env, stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT, text=True, errors='replace', start_new_session=True) as proc:
                     try:
                         for line in proc.stdout:
@@ -205,7 +220,8 @@ def execute_logged(root, out, spec, part, commands, operation):
         artifacts = observed(out, ['images/*', 'comos-parts/*/*/*.tar', 'comos-parts/*/*/manifest.json'])
         record = {
             'schema': 'comos.part.execution.v1', 'part': part, 'depends_on': spec['parts'][part]['depends_on'],
-            'commands': commands, 'exit_code': rc, 'elapsed_seconds': round(time.monotonic()-start, 6),
+            'commands': commands, 'command_cwd': str(command_cwd or root),
+            'exit_code': rc, 'elapsed_seconds': round(time.monotonic()-start, 6),
             'protected_before': before, 'protected_after': after, 'protected_changes': changed(before, after),
             'artifact_changes': changed(artifact_before, artifacts), 'artifact_hashes': artifacts,
             'source_inputs': source_before, 'result': result, 'log': str(log_path),
@@ -309,10 +325,20 @@ def main(argv=None):
         if part == 'session':
             execute_logged(root, out, spec, part, [], lambda: package_part(root, out, spec, part)); return
         if part == 'boot':
+            receipt = read(out/'.comos-assembly-applied.json')
+            if not receipt or receipt.get('exit_code') != 0:
+                raise ValueError('BOOT requires a successful ASSEMBLY rootfs receipt')
+            sources = source_snapshot(root, spec)
+            for group in ('configuration', 'session', 'graph', 'assembly'):
+                if receipt['source_inputs'].get(group) != sources.get(group):
+                    raise ValueError('Rootfs inputs changed since ASSEMBLY: '+group)
+            expected_root = receipt['artifact_hashes'].get('images/rootfs.ext2', {}).get('sha256')
+            if not expected_root or state.sha(out/'images/rootfs.ext2') != expected_root:
+                raise ValueError('Finalized rootfs differs from ASSEMBLY receipt')
             env = dict(os.environ, HOST_DIR=str(out/'host'), BUILD_DIR=str(out/'build'),
                        TARGET_DIR=str(out/'target'), BINARIES_DIR=str(out/'images'), BR2_CONFIG=str(out/'.config'))
             command = ['env']+[k+'='+v for k,v in env.items() if k in ('HOST_DIR','BUILD_DIR','TARGET_DIR','BINARIES_DIR','BR2_CONFIG')]+[str(root/spec['boot_script'])]
-            execute_logged(root, out, spec, part, [command], lambda: verify_image(root, out)); return
+            execute_logged(root, out, spec, part, [command], lambda: verify_image(root, out), command_cwd=br); return
         record = execute_logged(root, out, spec, part, commands_for(part, make),
                        lambda: verify_image(root, out) if part == 'assembly' else {'status': 'built-not-activated'})
         if part in ('kernel', 'graph', 'assembly'):
