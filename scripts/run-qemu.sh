@@ -4,11 +4,16 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PROFILE=${PROFILE:-qemu-x86_64}
 source "$ROOT/scripts/profiles.sh"
 case "$PROFILE" in
-  qemu-x86_64|qemu-x86_64-gui|qemu-x86_64-appliance) QEMU=${QEMU:-qemu-system-x86_64}; FEDORA_PACKAGE=qemu-system-x86-core ;;
+  qemu-x86_64|qemu-x86_64-gui|qemu-x86_64-appliance|qemu-x86_64-comos) QEMU=${QEMU:-qemu-system-x86_64}; FEDORA_PACKAGE=qemu-system-x86-core ;;
   qemu-aarch64|qemu-aarch64-gui|qemu-aarch64-appliance) QEMU=${QEMU:-qemu-system-aarch64}; FEDORA_PACKAGE=qemu-system-aarch64-core ;;
   *) echo 'Use um perfil QEMU para iniciar uma VM.' >&2; exit 2 ;;
 esac
 check_profile_config
+# COMOS has a passwordless serial lab console: no virtual NIC or extra QEMU options.
+if [[ "$PROFILE" == qemu-x86_64-comos ]]; then
+  [[ $# == 0 ]] || { echo "COMOS: extra QEMU arguments refused" >&2; exit 2; }
+  export QEMU_NETWORK=off
+fi
 command -v "$QEMU" >/dev/null || {
   echo "QEMU ausente. No Fedora: sudo dnf install $FEDORA_PACKAGE (ou informe QEMU=/caminho/do/binário)" >&2
   exit 1

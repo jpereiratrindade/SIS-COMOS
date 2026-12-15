@@ -1,0 +1,5 @@
+config BR2_PACKAGE_COMOS_CORE
+	bool "comos-core"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  Native Linux inventory, namespace probe and CPU training laboratory.

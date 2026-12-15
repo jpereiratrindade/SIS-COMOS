@@ -1,0 +1,4 @@
+NAME="SIS-COMOS"
+VERSION="0.1.0-alpha.1"
+STATUS="experimental-offline"
+PLATFORM="qemu-x86_64-comos"

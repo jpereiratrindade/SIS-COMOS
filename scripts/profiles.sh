@@ -14,6 +14,7 @@ case "$PROFILE" in
   qemu-aarch64-gui) DEFCONFIG=elo_qemu_aarch64_gui_defconfig; ARCH=aarch64; KERNEL=Image; artifacts=(Image rootfs.ext4); CONSOLE=ttyAMA0; GRAPHICS=1 ;;
   qemu-x86_64-appliance) DEFCONFIG=elo_qemu_x86_64_appliance_defconfig; ARCH=x86_64; KERNEL=bzImage; artifacts=(bzImage rootfs.ext4); CONSOLE=ttyS0; GRAPHICS=1; APPLIANCE=1 ;;
   qemu-aarch64-appliance) DEFCONFIG=elo_qemu_aarch64_appliance_defconfig; ARCH=aarch64; KERNEL=Image; artifacts=(Image rootfs.ext4); CONSOLE=ttyAMA0; GRAPHICS=1; APPLIANCE=1 ;;
+  qemu-x86_64-comos) DEFCONFIG=elo_qemu_x86_64_comos_defconfig; ARCH=x86_64; KERNEL=bzImage; artifacts=(bzImage rootfs.ext4); CONSOLE=ttyS0; APPLIANCE=1 ;;
   *) echo "Perfil desconhecido: $PROFILE (use pi5, pi5-client, pi5-client-hdmi ou perfis QEMU console, -gui ou -appliance)" >&2; exit 2 ;;
 esac
 BR_DIR=${BUILDROOT_DIR:-"$ROOT/.cache/buildroot-$VERSION"}

@@ -1,3 +1,4 @@
 menu "ELO/OS options"
   source "$BR2_EXTERNAL_ELO_OS_PATH/package/elo-client/Config.in"
+  source "$BR2_EXTERNAL_ELO_OS_PATH/package/comos-core/Config.in"
 endmenu
