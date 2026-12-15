@@ -428,8 +428,11 @@ def reconcile(root, common, out, spec, br, make, admission):
         expected = effective(config)
         try:
             def confirm():
-                if config_changes(expected, effective(config)):
-                    raise ValueError('olddefconfig changed undeclared options')
+                unexpected = config_changes(expected, effective(config))
+                if unexpected:
+                    proposed = evidence/(backup.name+'-proposed')
+                    proposed.write_bytes(config.read_bytes()); proposed.chmod(0o600)
+                    raise ValueError('olddefconfig changed undeclared options: '+', '.join(sorted(unexpected)))
                 result = migration_plan(root, common, out, spec, br)
                 if result['unsupported_changes']: raise ValueError('Unexpected config delta')
                 return {'backup': str(backup), 'config_sha256': state.sha(config)}
