@@ -25,7 +25,9 @@ sua ausência antes de preparar estas evidências.
 A imagem privada inclui hash de senha para console, ligado ao contrato privado
 por hash/modo. O perfil público padrão permanece bloqueado. O backup integral
 anterior do Kingston foi preservado e relido antes de escrever. A entrega física
-da mídia e sua releitura têm registro separado, acrescentado após a conclusão.
+da mídia e sua releitura estão em `media-delivery.json` e `media-readback.log`: os
+15.472.047.104 bytes corresponderam ao hash da derivação testada. O dispositivo
+foi desligado pelo UDisks e liberado para remoção segura.
 
 Boot físico e todas as responsabilidades operacionais não demonstradas continuam
 pendentes. Nenhum resultado desta pasta promove o experimento a validado.

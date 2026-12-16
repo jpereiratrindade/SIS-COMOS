@@ -153,5 +153,6 @@
   ],
   "virtual_boot_acceptance": true,
   "virtual_acceptance_scope": "partial: offline normal/recovery UEFI only; full operational validation pending",
-  "latest_evidence": "development/evidence/COMOS-S-EXP01-USB-2026-12-16/README.md"
+  "latest_evidence": "development/evidence/COMOS-S-EXP01-USB-2026-12-16/README.md",
+  "media_delivery": "Kingston USB fully written/readback verified and powered off; physical boot pending"
 }

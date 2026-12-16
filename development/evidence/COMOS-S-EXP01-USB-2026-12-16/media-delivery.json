@@ -1,0 +1,37 @@
+{
+  "schema": "comos.media.delivery.v1",
+  "timestamp": "2026-12-16T17:19:37.702487-03:00",
+  "state": "written-verified-and-powered-off",
+  "device_model": "Kingston DataTraveler 3.0",
+  "device_id_sha256": "36cbd12e5b39377e6fa3738b222492034697ad230e018590e6764198cc6e711e",
+  "device_bytes": 15472047104,
+  "source_image_sha256": "0c0ada59726b391f948a2f1af8c15b719228a76160260dca3bc64929b4fb61d4",
+  "full_device_image_sha256": "4742219375e25fb1ec065a304597bf62c183cd768a3aa4c20f48240066a818a4",
+  "readback_sha256": "4742219375e25fb1ec065a304597bf62c183cd768a3aa4c20f48240066a818a4",
+  "written_bytes": 15472047104,
+  "verified_bytes": 15472047104,
+  "readback_access": "separate read-only OpenForBackup descriptor; page cache released before reading",
+  "gpt": "both header and entry CRCs checked; backup at last LBA; partition entries preserved",
+  "partitions": [
+    {
+      "name": "esp",
+      "bytes": 67108864,
+      "filesystem": "vfat"
+    },
+    {
+      "name": "root",
+      "bytes": 805306368,
+      "filesystem": "ext4"
+    }
+  ],
+  "previous_media_backup": {
+    "bytes": 15472047104,
+    "sha256": "7068838ce6cc1a1f981618edb74fa8460619e0a48313da3f69dd5e2f2e7ebedf",
+    "independent_readback_verified": true,
+    "private_local_file": "build/usb-preservation/kingston-before-comos-s.img"
+  },
+  "ejection": "UDisks power-off completed; stable device path absent",
+  "physical_boot_acceptance": false,
+  "full_operational_acceptance": false,
+  "credential": "private local file only; no credential content versioned"
+}
