@@ -21,12 +21,13 @@ from part_contracts import Engine
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--spec',type=Path,default=ROOT/'contracts/server-physical-parts.json')
     parser.add_argument('--firmware',type=Path,default=Path('/usr/share/edk2/ovmf/OVMF_CODE.fd'))
     parser.add_argument('--vars',type=Path,default=Path('/usr/share/edk2/ovmf/OVMF_VARS.fd'))
     parser.add_argument('--seconds',type=int,default=90)
     args=parser.parse_args()
     if not 10<=args.seconds<=300:raise ValueError('Runtime outside 10..300 seconds')
-    engine=Engine(ROOT,ROOT/'contracts/server-physical-parts.json')
+    engine=Engine(ROOT,args.spec.resolve())
     plan=engine.plan()
     if not plan['parts']['image']['reusable']:raise ValueError('No compatible verified physical-profile image receipt; UEFI validation pending')
     for path in (args.firmware,args.vars):

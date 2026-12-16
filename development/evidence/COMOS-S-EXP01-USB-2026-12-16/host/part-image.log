@@ -1,0 +1,6 @@
+test_install_into_real_ext4_copy_preserves_auth_and_binary (__main__.Image.test_install_into_real_ext4_copy_preserves_auth_and_binary) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.113s
+
+OK

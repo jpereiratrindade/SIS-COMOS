@@ -170,13 +170,31 @@ class Contracts(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'target dependencies'):self.e.execute('a',allow_broad=True)
         self.assertFalse((self.e.out/'.comos-part-a.json').exists())
 
+    def test_download_cache_is_not_buildroot_source_identity(self):
+        br=self.e.br;br.mkdir(parents=True)
+        (br/'Makefile').write_text('source')
+        before=self.e.vendor_identity()
+        (br/'dl').mkdir();(br/'dl/archive').write_text('download')
+        self.assertEqual(before,self.e.vendor_identity())
+        (br/'Makefile').write_text('modified source')
+        self.assertNotEqual(before,self.e.vendor_identity())
+
+    def test_private_input_changes_invalidate_receipt_without_exposing_contents(self):
+        private=self.root/'credential';private.write_text('first-private-value');private.chmod(0o600)
+        self.spec['parts']['a']['private_inputs']=['credential'];self.reload()
+        record=self.e.execute('a')
+        self.assertNotIn('first-private-value',json.dumps(record))
+        private.write_text('changed-private-value')
+        self.assertFalse(self.e.plan()['parts']['a']['reusable'])
+
     def test_other_output_not_reused(self):
         with self.assertRaisesRegex(ValueError,'dedicated output'):
             engine.Engine(self.root,self.contract,output=self.root/'output/old-offline')
 
     def test_server_contract_has_no_external_dependencies(self):
         spec=engine.validate(json.loads((ROOT/'contracts/server-physical-parts.json').read_text()))
-        self.assertEqual(len(engine.order(spec)),6)
+        self.assertEqual(set(engine.order(spec)),{'base-packages','kernel','foundation',
+                         'system-packages','operational-config','initialization','image'})
         self.assertTrue(spec['parts']['image']['operations'][0]['broad'])
 
 

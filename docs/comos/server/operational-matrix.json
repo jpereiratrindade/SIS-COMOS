@@ -9,7 +9,7 @@
     {
       "id": "engine",
       "responsibility": "Motor comum",
-      "implementation": "host-tested",
+      "implementation": "real-parts-and-isolated-composition-verified",
       "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
       "virtual": "pending",
       "physical": "pending",
@@ -27,9 +27,9 @@
     {
       "id": "uefi",
       "responsibility": "UEFI/headless",
-      "implementation": "recipe-and-kconfig",
+      "implementation": "built-and-booted",
       "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
-      "virtual": "pending",
+      "virtual": "passed-offline-headless-normal-and-recovery",
       "physical": "pending",
       "exit_criterion": "OVMF boot of compatible candidate"
     },
@@ -38,14 +38,14 @@
       "responsibility": "Recuperacao",
       "implementation": "policy-host-tested",
       "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
-      "virtual": "pending",
+      "virtual": "partial: recovery entry/state/root-RO passed; independent restore pending",
       "physical": "pending",
       "exit_criterion": "Independent known-good boot and restore"
     },
     {
       "id": "hardware",
       "responsibility": "Hardware",
-      "implementation": "declared",
+      "implementation": "effective-kernel-fragments-and-virtual-inventory-verified",
       "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
       "virtual": "pending",
       "physical": "pending",
@@ -150,5 +150,8 @@
       "physical": "pending",
       "exit_criterion": "Boot activation, system rollback, migrations and restore"
     }
-  ]
+  ],
+  "virtual_boot_acceptance": true,
+  "virtual_acceptance_scope": "partial: offline normal/recovery UEFI only; full operational validation pending",
+  "latest_evidence": "development/evidence/COMOS-S-EXP01-USB-2026-12-16/README.md"
 }

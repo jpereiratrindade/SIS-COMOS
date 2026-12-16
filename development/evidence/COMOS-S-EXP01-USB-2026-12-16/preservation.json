@@ -1,0 +1,10 @@
+{
+  "offline_images_preserved": {
+    "output/qemu-x86_64-comos-s-shared/images/bzImage": "0c40a87e39d8750c76a226d3e8af2101783af52c3d71e53cf30f186214d9e991",
+    "output/qemu-x86_64-comos-s-shared/images/rootfs.ext2": "08158b2369d9247621e1eeab59d0a37b84064725b72b5743e81c3f35437bfd81"
+  },
+  "workstation_checkout_head": "19876df55e246d0ada0803aca689af43a8bc60fe",
+  "workstation_foundation_pin": "a24c5f8fcc95c7a8b59b93e6e0c855080c2a88a5",
+  "workstation_worktree": "clean",
+  "workstation_artifacts": "not used or modified by this task"
+}

@@ -1,0 +1,29 @@
+{
+  "state": "passed",
+  "scope": "virtual-offline-headless-normal-and-recovery",
+  "image_sha256": "0c0ada59726b391f948a2f1af8c15b719228a76160260dca3bc64929b4fb61d4",
+  "checks": [
+    "UEFI serial login",
+    "unauthorized password refused",
+    "authorized local operator login",
+    "operator uid1001",
+    "root read-only",
+    "no data mounted",
+    "network and ssh disabled",
+    "runtime offline",
+    "native inventory and checkpoint computation",
+    "unprivileged operational change refused",
+    "recovery menu entry and recovery state verified",
+    "derived full-device image booted via virtual xHCI/USB storage"
+  ],
+  "pending": [
+    "physical boot",
+    "network operation",
+    "persistent data operation",
+    "system update boot activation"
+  ],
+  "log": "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/build/comos-s-uefi/guest-normal.log",
+  "recovery_log": "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/build/comos-s-uefi/guest-recovery.log",
+  "usb_image_sha256": "4742219375e25fb1ec065a304597bf62c183cd768a3aa4c20f48240066a818a4",
+  "usb_log": "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/build/comos-s-uefi/guest-usb.log"
+}

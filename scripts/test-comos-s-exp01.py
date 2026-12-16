@@ -35,8 +35,8 @@ def main():
             tests.append(('shell-'+str(path.relative_to(ROOT/'board/comos-s-physical')).replace('/','-'),['sh','-n',str(path)]))
     summary={'schema':'comos.host.validation.v1','experiment':'COMOS-S-EXP01','timestamp':datetime.now(ZoneInfo('America/Sao_Paulo')).isoformat(),
              'scope':'host-only; firewall isolated in disposable network namespace', 'checks':[],
-             'virtual_acceptance':'pending: no compatible built physical-profile image',
-             'physical_acceptance':'pending: no device deployment authorized'}
+             'virtual_acceptance':'not assessed by this host-only suite; consult separate UEFI evidence',
+             'physical_acceptance':'not assessed by this host-only suite; requires separate physical evidence'}
     env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',COMOS_TEST_PARENT_NETNS=os.readlink('/proc/self/ns/net'))
     failures=0
     for name,command in tests:

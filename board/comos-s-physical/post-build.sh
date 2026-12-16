@@ -8,6 +8,20 @@ case "$TARGET" in ""|/|"$ROOT") echo 'Invalid candidate TARGET_DIR' >&2; exit 1 
 "$ROOT/board/comos-common/install-foundation.sh" "$TARGET" comos-s-physical
 install -m 0644 "$ROOT/foundation/python/server_runtime.py" "$TARGET/usr/lib/comos/server_runtime.py"
 install -m 0644 "$ROOT/foundation/python/system_generations.py" "$TARGET/usr/lib/comos/system_generations.py"
+# Replace only Buildroot's known locked legacy operator (37), before mkusers
+# creates the profile's distinct operator identity (1001). Refuse other collisions.
+if [ -f "$TARGET/etc/passwd" ] && grep -q '^operator:' "$TARGET/etc/passwd"; then
+    grep -qx 'operator:x:37:37:Operator:/var:/bin/false' "$TARGET/etc/passwd"
+    grep -qx 'operator:x:37:' "$TARGET/etc/group"
+    grep -Eq '^operator:[!*]:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*$' "$TARGET/etc/shadow"
+    for database in passwd group shadow; do
+        sed -i '/^operator:/d' "$TARGET/etc/$database"
+    done
+fi
+# Physical keyboard/monitor access complements the serial console.
+if [ -f "$TARGET/etc/inittab" ] && ! grep -q '^tty1::respawn:' "$TARGET/etc/inittab"; then
+    printf '\ntty1::respawn:/sbin/getty -L tty1 0 linux\n' >> "$TARGET/etc/inittab"
+fi
 # Upstream init scripts would bypass explicit SSH/firewall authorization.
 rm -f "$TARGET/etc/init.d/S50sshd" "$TARGET/etc/init.d/S35nftables"
 # Optional development disks are never selected automatically in this profile.

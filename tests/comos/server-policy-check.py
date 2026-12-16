@@ -17,7 +17,11 @@ def check(config, target=None):
     if values.get('BR2_SYSTEM_DHCP', '""') != '""': raise ValueError('Implicit DHCP forbidden')
     for key in ('BR2_TARGET_ENABLE_ROOT_LOGIN', 'BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW'):
         if values.get(key, 'n') != 'n': raise ValueError('Protected base/root policy violated')
+    # Kconfig reports architecture capabilities even when Qt is disabled.
+    capabilities = {'BR2_PACKAGE_QT5_GL_AVAILABLE', 'BR2_PACKAGE_QT5_JSCORE_AVAILABLE',
+                    'BR2_PACKAGE_QT6_ARCH_SUPPORTS', 'BR2_PACKAGE_QT6_GL_SUPPORTS'}
     for key, value in values.items():
+        if key in capabilities: continue
         if value == 'y' and any(token in key for token in ('QT5', 'QT6', 'WESTON', 'XORG7', 'COMOS_W', 'SIS_GRAPH', 'DOCKER', 'PODMAN', 'LXC', 'CONTAINERD', 'DROPBEAR')):
             raise ValueError('Forbidden profile dependency: '+key)
     if target:

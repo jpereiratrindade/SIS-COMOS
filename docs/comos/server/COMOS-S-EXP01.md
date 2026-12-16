@@ -2,7 +2,7 @@
 
 Data: 2026-12-16. Base: SIS-COMOS `a24c5f8`, branch de trabalho
 `experiment/comos-s-exp01`. Estado: **implementação candidata com evidências de
-host; sem aceitação virtual ou física**. Não é uma distribuição pronta para
+host e boot UEFI virtual offline; sem aceitação física**. Não é uma distribuição pronta para
 produção nem um servidor físico demonstrado.
 
 A constituição [FOUNDATION](../FOUNDATION.md) continua normativa. O perfil
@@ -13,14 +13,14 @@ e seus artefatos não são modificados por este experimento.
 
 | Responsabilidade | Implementação deste incremento | Evidência disponível | Gate ainda aberto |
 |---|---|---|---|
-| Motor comum | Contrato v2, DAG, fontes, invalidação, operações declaradas, recibos e integridade | Testes positivos/negativos de host | Medir uma construção real de cada parte |
+| Motor comum | Contrato v2, DAG, fontes, invalidação, operações declaradas, recibos e integridade | Testes positivos/negativos de host | Construção real por partes demonstrada; ampliar cobertura operacional |
 | Compatibilidade W | Adaptador v1 preservado byte a byte, API e CLI mantidas | Contrato real copiado como fixture e regressões v1 | Validação de novas versões pela equipe W, sem avançar pin aqui |
-| Boot UEFI | GRUB x86_64 EFI, GPT/ESP, root EXT4 RO, console serial/local | Kconfig real e sintaxe GRUB | Construir imagem e inicializar com OVMF |
-| Recuperação | Entrada de boot sem rede e sem montagem de dados | Testes de política/receita | Boot real, mídia independente e retorno a versão anterior |
+| Boot UEFI | GRUB x86_64 EFI, GPT/ESP, root EXT4 RO, console serial/local | Kconfig efetivo, imagem construída, OVMF/TCG e KVM sem monitor | Boot físico e cadeia autenticada |
+| Recuperação | Entrada de boot sem rede e sem montagem de dados | Entrada de recuperação selecionada no GRUB/OVMF, estado RECOVERY e root RO | Mídia independente e retorno a versão anterior |
 | Hardware | Drivers Ethernet/SATA/NVMe/USB/virtio declarados; inventário `comos-core` | Inventário nativo no host; fragmentos declarados | Kconfig efetivo do novo kernel e hardware real |
 | Rede | DHCP opt-in, interface+MAC, firewall com negação padrão, lease validado | Política e reconexão simuladas; nft real em namespace descartável | DHCP, perda/reconexão e alcance no guest |
 | SSH | Chaves Ed25519, sem root remoto/senhas/forwarding, CIDRs aprovados | Validação de pré-requisitos e `sshd -T` no host | sshd alvo, acesso válido e recusas reais |
-| Administração local | Operador próprio; preparo opcional de hash privado para console | Provisionamento de overlay privado | Login de console; operações privilegiadas delegadas ainda não qualificadas |
+| Administração local | Operador próprio; preparo opcional de hash privado para console | Login virtual aceito/recusado, UID 1001, hash privado somente no rootfs de teste | Console físico e delegação privilegiada |
 | Identidade/autoridade | UIDs 1000 dados, 1001 operador, 1002 computação; host key persistente exigida | Contratos, política e caminhos protegidos | Provar identidades, negações e reinício no alvo |
 | Base protegida | Root RO, sem remount RW e sem credenciais padrão | Kconfig e receitas | Tentativa real de escrita e cadeia de boot autenticada |
 | Armazenamento | PARTUUID+FS UUID selados, sem seleção automática/formatação/fallback volátil | Recusa de IDs ausentes/alterados/duplicados; testes comuns | Discos virtuais autorizados, persistência, ENOSPC, corrupção e corte abrupto |
@@ -62,12 +62,13 @@ não prova seletividade: logs e alterações de stamps são registrados. A compo
 privada e passa `BASE_TARGET_DIR` explicitamente ao Buildroot. Recusa alteração
 do target original, mudança de dependências ou instalação de pacote alvo não
 declarado durante a finalização; conserva cópia, logs e stamps para inspeção.
-Essa integração ainda precisa de ensaio real de construção.
+A primeira construção real por partes e composição isolada foi demonstrada no
+incremento USB de 2026-12-16; consultar suas evidências separadas.
 
 A parte de
 pacotes-base e a finalização de imagem exigem `--allow-broad-build` e autorização
-humana prévia. Essa opção não é autorização automática. Nenhuma dessas operações
-foi executada aqui.
+humana prévia. Essa opção não é autorização automática. A construção inicial foi posteriormente autorizada e executada para o teste USB,
+em `output/comos-s-usb-test-exp01`, preservando os outputs anteriores.
 
 ```sh
 scripts/comos-s-cache-audit.py                 # leitura do cache offline
@@ -148,7 +149,11 @@ comprovado. Uma geração anterior não substitui backup independente.
    migração, restauração independente, pacotes/CDK e programa SIS versionado.
 6. **P0 — Aceitação física:** inventário do equipamento, autorização de mídia e
    discos, plano de retorno, rede institucional aprovada, boot e todos os gates
-   operacionais repetidos. Este incremento não autoriza essas ações.
+   operacionais repetidos. A autorização posterior cobre substituir o Kingston para
+   teste, após UEFI virtual; não cobre discos internos nem rede institucional.
+
+O [incremento USB](USB-TEST-2026-12-16.md) registra a autorização posterior,
+a construção inicial e os resultados virtuais de boot normal/recuperação.
 
 A execução virtual de rede ainda precisa de harness de integração próprio; os
 mocks de lease e o teste real de nft no host não o substituem. Da mesma forma,

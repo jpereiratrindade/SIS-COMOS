@@ -11,7 +11,8 @@
     "external.desc",
     "package/*/*.mk",
     "package/*/Config.in",
-    "board/comos-s-physical/linux.config"
+    "board/comos-s-physical/linux.config",
+    "board/comos-s-physical/patches/*"
   ],
   "parts": {
     "base-packages": {
@@ -300,14 +301,16 @@
     "image": {
       "sources": [
         "board/comos-s-physical/*",
-        "tests/comos/server-policy-check.py"
+        "tests/comos/server-policy-check.py",
+        "scripts/comos-s-console-credential.py"
       ],
       "depends_on": [
         "base-packages",
         "kernel",
         "foundation",
         "operational-config",
-        "initialization"
+        "initialization",
+        "system-packages"
       ],
       "operations": [
         {
@@ -329,6 +332,43 @@
         "images/rootfs.ext2",
         "images/comos-s-disk.img",
         "images/COMOS-S-PHYSICAL-SHA256SUMS"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ]
+    },
+    "system-packages": {
+      "sources": [
+        "configs/comos_s_physical_x86_64_defconfig"
+      ],
+      "depends_on": [
+        "base-packages",
+        "foundation"
+      ],
+      "operations": [
+        {
+          "kind": "make",
+          "targets": [
+            "initscripts-reinstall",
+            "ifupdown-scripts-reinstall",
+            "urandom-scripts-reinstall",
+            "nftables-python-reinstall"
+          ],
+          "broad": false
+        }
+      ],
+      "artifacts": [
+        "target/etc/init.d/rcS",
+        "target/etc/init.d/rcK",
+        "target/etc/init.d/S01syslogd",
+        "target/etc/init.d/S01seedrng",
+        "target/etc/init.d/S40network",
+        "target/usr/lib/python3.14/site-packages/nftables/nftables.py"
       ],
       "authority": "host-only; no activation",
       "failure": "fail closed; no successful receipt on failure",

@@ -84,7 +84,7 @@ def validate(spec):
     if not spec['parts']: raise ValueError('Empty part graph')
     owners = {}
     for name, part in spec['parts'].items():
-        fields(part, ('sources', 'depends_on', 'operations', 'artifacts', 'authority', 'failure', 'recovery', 'acceptance'), ('artifact_trees', 'checks'))
+        fields(part, ('sources', 'depends_on', 'operations', 'artifacts', 'authority', 'failure', 'recovery', 'acceptance'), ('artifact_trees', 'checks', 'private_inputs'))
         if not NAME.fullmatch(name): raise ValueError('Invalid part name')
         for field in ('sources', 'depends_on', 'operations', 'artifacts', 'acceptance'):
             if not isinstance(part[field], list): raise ValueError('Expected list: '+field)
@@ -148,7 +148,7 @@ class Engine:
         inventory = {}
         for path in sorted(self.br.rglob('*')):
             relative = path.relative_to(self.br)
-            if '.git' in relative.parts: continue
+            if '.git' in relative.parts or relative.parts[0] in ('dl', 'output'): continue
             if path.is_symlink(): inventory[str(relative)] = {'link': os.readlink(path)}
             elif path.is_file(): inventory[str(relative)] = {'sha256': state.sha(path), 'mode': path.stat().st_mode & 0o777}
         return digest(inventory)
@@ -186,10 +186,14 @@ class Engine:
         identity['effective_config'] = state.sha(regular(self.out, '.config')) if config.exists() else None
         return identity
 
+    def private_inputs(self, name):
+        return {n: {'sha256': state.sha(regular(self.root, n)), 'mode': regular(self.root, n).stat().st_mode & 0o777}
+                for n in self.spec['parts'][name].get('private_inputs', [])}
+
     def fingerprint(self, name, deps):
         part = self.spec['parts'][name]
         return digest({'identity': self.identity(), 'part': part,
-                       'inputs': state.inventory(self.root, part['sources']), 'dependencies': deps})
+                       'inputs': state.inventory(self.root, part['sources']), 'private_inputs': self.private_inputs(name), 'dependencies': deps})
 
     def artifacts(self, name):
         part = self.spec['parts'][name]
@@ -313,7 +317,7 @@ class Engine:
             if plan['parts'][name]['reusable']: return {'state': 'reused', 'part': name}
             start = time.monotonic(); record = {'schema': 'comos.part.execution.v2', 'part': name,
                 'state': 'failed', 'exit_code': 1, 'fingerprint': plan['parts'][name]['fingerprint'],
-                'identity': self.identity(), 'commands': [], 'artifacts': {},
+                'identity': self.identity(), 'private_inputs': self.private_inputs(name), 'commands': [], 'artifacts': {},
                 'acceptance': 'host execution only; no virtual/physical acceptance'}
             evidence = self.out/'comos-build-evidence-v2'
             evidence.mkdir(mode=0o700, exist_ok=True)
@@ -372,6 +376,8 @@ class Engine:
                     record['checks'] = self.checks(name)
                     record['artifacts'] = self.artifacts(name)
                     refreshed = self.plan()
+                    if refreshed['parts'][name]['fingerprint'] != record['fingerprint']:
+                        raise ValueError('Part inputs changed during execution')
                     for dependency in self.spec['parts'][name]['depends_on']:
                         if (not refreshed['parts'][dependency]['reusable'] or
                                 refreshed['parts'][dependency]['receipt_digest'] != plan['parts'][dependency]['receipt_digest']):

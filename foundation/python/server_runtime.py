@@ -113,9 +113,9 @@ def ssh_config(config):
 
 
 def state_write(value):
-    RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
+    RUN.mkdir(mode=0o755, parents=True, exist_ok=True)
     info = RUN.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700:
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o755:
         raise ValueError('Unsafe runtime directory')
     fd, name = tempfile.mkstemp(dir=RUN)
     try:

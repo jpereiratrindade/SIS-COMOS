@@ -1,0 +1,191 @@
+{
+  "acceptance": "host execution only; no virtual/physical acceptance",
+  "artifacts": {
+    "target/usr/bin/comos-cdk": {
+      "mode": 493,
+      "sha256": "3679c815e1b995a27decec760532f2936578dc06efd0c2e281653d5eb6123e34"
+    },
+    "target/usr/bin/comos-core": {
+      "mode": 493,
+      "sha256": "f188b32e06213dc75978989a8889c14cd8894d0c7d1782487ab319590c2bd0f7"
+    },
+    "target/usr/bin/comos-pkg": {
+      "mode": 493,
+      "sha256": "26589f5e4c0ed59452a257ebc8206846853865ccddc3c7bf7b5a3aa939fe7008"
+    },
+    "target/usr/lib/comos/dev_workspace.py": {
+      "mode": 420,
+      "sha256": "32a042c77e09628a0e88386a5269926c120ecf7d93d1608f7322f921e1bc7a58"
+    },
+    "target/usr/lib/comos/pkg_manager.py": {
+      "mode": 420,
+      "sha256": "7646cb085dcec31303eb45e08b179f35f2d69f7c989fa9852d634c7bc7e03a13"
+    }
+  },
+  "changed_package_stamps": [
+    "build/comos-cdk-0.1.0-dev/.stamp_built",
+    "build/comos-cdk-0.1.0-dev/.stamp_configured",
+    "build/comos-cdk-0.1.0-dev/.stamp_installed",
+    "build/comos-cdk-0.1.0-dev/.stamp_rsynced",
+    "build/comos-cdk-0.1.0-dev/.stamp_target_installed",
+    "build/comos-core-0.1.0-alpha.1/.stamp_built",
+    "build/comos-core-0.1.0-alpha.1/.stamp_configured",
+    "build/comos-core-0.1.0-alpha.1/.stamp_installed",
+    "build/comos-core-0.1.0-alpha.1/.stamp_rsynced",
+    "build/comos-core-0.1.0-alpha.1/.stamp_target_installed",
+    "build/comos-pkg-0.1.0-dev/.stamp_built",
+    "build/comos-pkg-0.1.0-dev/.stamp_configured",
+    "build/comos-pkg-0.1.0-dev/.stamp_installed",
+    "build/comos-pkg-0.1.0-dev/.stamp_rsynced",
+    "build/comos-pkg-0.1.0-dev/.stamp_target_installed"
+  ],
+  "checks": [
+    {
+      "closure": {
+        "/lib/ld-linux-x86-64.so.2": [],
+        "/lib/libc.so.6": [
+          "/lib/ld-linux-x86-64.so.2",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "/lib/libgcc_s.so.1": [
+          "/lib/libc.so.6",
+          "/lib/ld-linux-x86-64.so.2"
+        ],
+        "/lib/libm.so.6": [
+          "/lib/libc.so.6",
+          "/lib/ld-linux-x86-64.so.2"
+        ],
+        "/lib64/ld-linux-x86-64.so.2": [],
+        "/usr/bin/comos-core": [
+          "/usr/lib/libstdc++.so.6",
+          "/lib/libm.so.6",
+          "/lib/libgcc_s.so.1",
+          "/lib/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "/usr/lib/libstdc++.so.6": [
+          "/lib/libm.so.6",
+          "/lib/libc.so.6",
+          "/lib/ld-linux-x86-64.so.2",
+          "/lib/libgcc_s.so.1"
+        ]
+      },
+      "kind": "elf-closure",
+      "sha256": {
+        "/lib/ld-linux-x86-64.so.2": "19f0bedd2893c6c078de95e6a64905ec5249b4db3484fc41469bdfd08d16c8bf",
+        "/lib/libc.so.6": "3933dd8879585f3f707eed26cddd952ca5d0c949aa5e58ce45ffaea612482bd0",
+        "/lib/libgcc_s.so.1": "e06477b144a1fc19bb705ff76e46976ff2973bab4abaaa7f840693e7ee4e40cc",
+        "/lib/libm.so.6": "1cf8e13bbec70ad738c1f236855b710334f07a7fbb7414f1f80b638f0a674f2d",
+        "/lib64/ld-linux-x86-64.so.2": "19f0bedd2893c6c078de95e6a64905ec5249b4db3484fc41469bdfd08d16c8bf",
+        "/usr/bin/comos-core": "f188b32e06213dc75978989a8889c14cd8894d0c7d1782487ab319590c2bd0f7",
+        "/usr/lib/libstdc++.so.6": "1f021d34c10c6b0b2a74698709499903f358b932b452bdac6bd5b73dc246c81b"
+      }
+    }
+  ],
+  "commands": [
+    [
+      "make",
+      "-C",
+      "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/.cache/buildroot-2026.08.1",
+      "O=/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/output/comos-s-usb-test-exp01",
+      "BR2_EXTERNAL=/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS",
+      "-j12",
+      "comos-core-dirclean",
+      "comos-pkg-dirclean",
+      "comos-cdk-dirclean"
+    ],
+    [
+      "make",
+      "-C",
+      "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/.cache/buildroot-2026.08.1",
+      "O=/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/output/comos-s-usb-test-exp01",
+      "BR2_EXTERNAL=/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS",
+      "-j12",
+      "comos-core",
+      "comos-pkg",
+      "comos-cdk"
+    ]
+  ],
+  "elapsed_seconds": 12.748247,
+  "exit_code": 0,
+  "fingerprint": "88ca42d27dd550c2069201c132733e2b9d7a051a6fac7480833a20ca79a6c936",
+  "identity": {
+    "boundary": {
+      "buildroot_version": "2026.08.1",
+      "defconfig": "configs/comos_s_physical_x86_64_defconfig",
+      "output": "comos-s-usb-test-exp01"
+    },
+    "buildroot": "515bf3a658d1dc907ee8c6b16154367e06d089306617c40db88e8d256b603c00",
+    "defconfig": "5eade3f390ada82813a284d61f6752b6637b978356b6b25dad2914aca5eacba6",
+    "effective_config": "39e84eff197007433e879e0e919e2273a51f88726d2407e1de19c5ed2bcda48d",
+    "engine": {
+      "build_state.py": "c12fd0f493fa66b2167ede53a6b947a8790eb669b242be7ac151a1653a8dd2b1",
+      "elf_closure.py": "da1771a8c66b6d8a2444688c5414751895bbcf0036264a1d8effaeddc0473702",
+      "part_contracts.py": "fc5053d1d063314e060d535b572600e01c9b425a5aee6f4b822eec6b550c6151"
+    },
+    "inputs": {
+      "Config.in": {
+        "mode": 420,
+        "sha256": "8444a9cd8b2fcaa7dc35b433b638a1bfd259e266bd2978544e696a44ee553bf4"
+      },
+      "board/comos-s-physical/linux.config": {
+        "mode": 420,
+        "sha256": "21bc920ca3f00d1087d76c96928f9898e117785b30d3f3c1c621cb6a401dcb3b"
+      },
+      "board/comos-s-physical/patches/linux/linux.hash": {
+        "mode": 420,
+        "sha256": "03b7a45d68481b125206968e36acf1927a62c89909030867574c0dd8fe9718d7"
+      },
+      "configs/comos_s_physical_x86_64_defconfig": {
+        "mode": 420,
+        "sha256": "5eade3f390ada82813a284d61f6752b6637b978356b6b25dad2914aca5eacba6"
+      },
+      "external.desc": {
+        "mode": 420,
+        "sha256": "ca64e096637a9905f5c83c426aa110e581bcfcb35e923b2ccc89314d617d7605"
+      },
+      "external.mk": {
+        "mode": 420,
+        "sha256": "093332cded6d36ec4c604679a7594f17e627b8637e896a7942f657c833c76720"
+      },
+      "package/comos-cdk/Config.in": {
+        "mode": 420,
+        "sha256": "eda4d99298d1790fd6095e7884f38452305547fee538335b32e32649a0787120"
+      },
+      "package/comos-cdk/comos-cdk.mk": {
+        "mode": 420,
+        "sha256": "d38019a623bc54aec710bd64c26e2a00c7f09f13dbb78e932f743bcfceeacb58"
+      },
+      "package/comos-core/Config.in": {
+        "mode": 420,
+        "sha256": "b3170cbe34d2cd4845b649eaf6e24b6e4b72a4e522fbdaff8f4687408e3697d2"
+      },
+      "package/comos-core/comos-core.mk": {
+        "mode": 420,
+        "sha256": "5526b754b16123dfef80d9d1f163b918ed57e5b6a2bab1807a7da774065a3f66"
+      },
+      "package/comos-pkg/Config.in": {
+        "mode": 420,
+        "sha256": "fbd174ad8f3d5316aeb33f3251e4e51e20e84362ac3233b257671160cf7c3101"
+      },
+      "package/comos-pkg/comos-pkg.mk": {
+        "mode": 420,
+        "sha256": "21b0dd0cd5b4982c61f096be029e0f5f47c5c4ef7958b16137ce9d13792b9c21"
+      },
+      "package/elo-client/Config.in": {
+        "mode": 420,
+        "sha256": "b4bcc448669c985fb9a1bc6b23413e6e5f334cf6720f89888b301ec624942256"
+      },
+      "package/elo-client/elo-client.mk": {
+        "mode": 420,
+        "sha256": "c91224f9ef00800affd79a03662a04357f83710fe2c9fdea85536d29bd6cc622"
+      }
+    },
+    "profile": "comos-s-physical"
+  },
+  "log": "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/output/comos-s-usb-test-exp01/comos-build-evidence-v2/1797450824465792050.log",
+  "part": "foundation",
+  "private_inputs": {},
+  "schema": "comos.part.execution.v2",
+  "state": "succeeded"
+}
