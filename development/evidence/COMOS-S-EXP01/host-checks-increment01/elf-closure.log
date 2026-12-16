@@ -1,0 +1,8 @@
+test_absolute_links_resolve_in_target (__main__.Closure.test_absolute_links_resolve_in_target) ... ok
+test_missing_runtime_dependency_fails (__main__.Closure.test_missing_runtime_dependency_fails) ... ok
+test_target_runpath_is_honored (__main__.Closure.test_target_runpath_is_honored) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK

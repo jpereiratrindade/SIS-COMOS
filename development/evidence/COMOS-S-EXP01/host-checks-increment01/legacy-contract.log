@@ -1,0 +1,8 @@
+test_actual_contract_dispatches_to_legacy (__main__.Legacy.test_actual_contract_dispatches_to_legacy) ... ok
+test_v1_implementation_is_preserved (__main__.Legacy.test_v1_implementation_is_preserved) ... ok
+test_v2_contract_uses_independent_engine (__main__.Legacy.test_v2_contract_uses_independent_engine) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK

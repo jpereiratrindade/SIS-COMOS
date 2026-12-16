@@ -1,0 +1,33 @@
+test_assembly (__main__.Build.test_assembly) ... ok
+test_explicit_override (__main__.Build.test_explicit_override) ... ok
+test_graph_assembly (__main__.Build.test_graph_assembly) ... ok
+test_graph_package (__main__.Build.test_graph_package) ... ok
+test_graph_reject_mixed_boot_assembly (__main__.Build.test_graph_reject_mixed_boot_assembly) ... ok
+test_graph_reject_qt (__main__.Build.test_graph_reject_qt) ... ok
+test_inventory_graph_and_legacy (__main__.Build.test_inventory_graph_and_legacy) ... ok
+test_kernel (__main__.Build.test_kernel) ... ok
+test_package (__main__.Build.test_package) ... ok
+test_package_missing (__main__.Build.test_package_missing) ... ok
+test_pin_mismatch (__main__.Build.test_pin_mismatch) ... ok
+test_profile_mismatch (__main__.Build.test_profile_mismatch) ... ok
+test_reject_unknown_recipe (__main__.Build.test_reject_unknown_recipe) ... ok
+test_stamps (__main__.Build.test_stamps) ... ok
+test_apply_and_rollback_files (__main__.Deploy.test_apply_and_rollback_files) ... ok
+test_atomic_regular_file (__main__.Deploy.test_atomic_regular_file) ... ok
+test_identify_reject_internal_disk (__main__.Deploy.test_identify_reject_internal_disk) ... ok
+test_identify_valid (__main__.Deploy.test_identify_valid) ... ok
+test_invalid_policy (__main__.Deploy.test_invalid_policy) ... ok
+test_legacy_edit (__main__.Deploy.test_legacy_edit) ... ok
+test_mismatched_data (__main__.Deploy.test_mismatched_data) ... ok
+test_mismatched_root (__main__.Deploy.test_mismatched_root) ... ok
+test_missing_payload (__main__.Deploy.test_missing_payload) ... ok
+test_ram_edit (__main__.Deploy.test_ram_edit) ... ok
+test_readonly_plan (__main__.Deploy.test_readonly_plan) ... ok
+test_reject_same_fs_backup (__main__.Deploy.test_reject_same_fs_backup) ... ok
+test_rollback_plan (__main__.Deploy.test_rollback_plan) ... ok
+test_stale_plan (__main__.Deploy.test_stale_plan) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.015s
+
+OK

@@ -1,0 +1,12 @@
+test_corruption_and_symlink_refused (__main__.Generations.test_corruption_and_symlink_refused) ... ok
+test_existing_generation_not_overwritten (__main__.Generations.test_existing_generation_not_overwritten) ... ok
+test_failed_copy_does_not_advance_candidate (__main__.Generations.test_failed_copy_does_not_advance_candidate) ... ok
+test_missing_store_and_unrecorded_rollback_refused (__main__.Generations.test_missing_store_and_unrecorded_rollback_refused) ... ok
+test_signed_staging_and_candidate_rollback (__main__.Generations.test_signed_staging_and_candidate_rollback) ... ok
+test_wrong_key_algorithm_and_space_exhaustion_refused (__main__.Generations.test_wrong_key_algorithm_and_space_exhaustion_refused) ... ok
+test_wrong_profile_and_signature_refused (__main__.Generations.test_wrong_profile_and_signature_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.203s
+
+OK

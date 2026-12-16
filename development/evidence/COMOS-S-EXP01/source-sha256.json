@@ -1,0 +1,192 @@
+{
+  "schema": "comos.source.evidence.v1",
+  "base_commit": "a24c5f8fcc95c7a8b59b93e6e0c855080c2a88a5",
+  "branch": "experiment/comos-s-exp01",
+  "uncommitted": true,
+  "files": {
+    "board/comos-s-physical/busybox.fragment": {
+      "sha256": "aaad960d2ee3b0923920a7817beb4bf427ac4ab617653145a7b34242cf28cb2b",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/genimage.cfg": {
+      "sha256": "17e71ed361d048970ff454316ce87cb58ae0aa3dd3a1ae348c8337aef08d52d9",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/grub.cfg": {
+      "sha256": "5204699066d629c67effd59421babc2d4625066eb8b3b0b4fdb3f4d86c747d77",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/linux.config": {
+      "sha256": "028bb09c737510bffd9d1af0b2cfc9f2f6cc69941eb4095ae387847d32ce8596",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/linux.fragment": {
+      "sha256": "1ebbbeb35f1529de2f4c49111d8a1c01db176bda12754efe83d11d7f4ea9cbb2",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/post-build.sh": {
+      "sha256": "2c27b2a485df62edae0244c65cfc51c97e492bac20c858b651ede2ee764e7615",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/post-image.sh": {
+      "sha256": "a909db7c287781f3496e50f1363720bc46ecbe3323bc620741cb10fb9c4f0457",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/comos/devarea.conf": {
+      "sha256": "078e47bbe8648e4548eeae19587717a1952279faede4f48e3a68965093547688",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/comos/profile.conf": {
+      "sha256": "317f6e2e3618bc1bc03fee1729fd2537937479dedd1c033e506b7ef363e6bd92",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/comos/server.json": {
+      "sha256": "b5b93208d3d0d696cfcbe795433994f842542eb109f299a6085357dc8d316200",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/default/syslogd": {
+      "sha256": "0ffc4cc51b72bf82140217be2a762dfe11eb7f562a136d7a6b078bffb126f505",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/fstab": {
+      "sha256": "2c6a14a29331797565c7f12be2679d552284c48bbce3bdd9bb4de4a00915b52a",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/init.d/S40comos-server": {
+      "sha256": "b0a7fe30838329db1826c34e681a7d62c32049f59fb018b18c9605c416fbe1c7",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/rootfs-overlay/etc/os-release": {
+      "sha256": "07f6aca691e42d4e72260d336c0b79caa309056e8be4069a28578a7c65af68ee",
+      "mode": "0o644"
+    },
+    "board/comos-s-physical/rootfs-overlay/usr/lib/comos/dhcp-event": {
+      "sha256": "12ad8395e615d3c7b4cfbde36999e1c99761214e96e1a320f4aa39a50275828c",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/rootfs-overlay/usr/sbin/comos-server": {
+      "sha256": "39d7a46a42df00baf202845ee64f6d961bb0120e143d7ab51aa5fd2673f19fe3",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/rootfs-overlay/usr/sbin/comos-system-generation": {
+      "sha256": "1299ba93c6113c0a7fb5e717708eb6b146c6c2d175db0e17a88509dd2773b76f",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/storage-init.sh": {
+      "sha256": "f6eca3f9c553e6ac9fc2f42eea7c160ea53e7f2acb6d57e25c858b62572c5770",
+      "mode": "0o755"
+    },
+    "board/comos-s-physical/users.txt": {
+      "sha256": "bfc7e5a20ebd90ebe00e17534486e4abcaca67e6330f471673a3f72c9d80df96",
+      "mode": "0o644"
+    },
+    "build-system/README.md": {
+      "sha256": "691eed41dad4684fb4bb7eb15a2c3e88540f77b5b7e6e6989cfb45021a2b49a0",
+      "mode": "0o644"
+    },
+    "build-system/comos-parts": {
+      "sha256": "cfaa8276b4c44992862b3c428a75d893f2839cb2225574191cecb1dcf9451bb5",
+      "mode": "0o755"
+    },
+    "configs/comos_s_physical_x86_64_defconfig": {
+      "sha256": "033c38a34ee988e151146176036303c2396db33d5d8d1fccc3084a437a59d974",
+      "mode": "0o644"
+    },
+    "contracts/parts-v2.schema.json": {
+      "sha256": "e601fb2608ca510744fce2f6ef0fbddaa858fe99e947af5748cdc7ebc28d1f77",
+      "mode": "0o644"
+    },
+    "contracts/server-physical-parts.json": {
+      "sha256": "261979f6fe1f05ccc68b0f89f942f0c51cb2274650b9edd363c96f543a65c43b",
+      "mode": "0o644"
+    },
+    "docs/comos/server/ADR-001-contract-engine.md": {
+      "sha256": "fc2a7e6db53cecf23cb2bd5c2a4022e57f0f271770ce3da4740d96957aeb9ed6",
+      "mode": "0o644"
+    },
+    "docs/comos/server/COMOS-S-EXP01.md": {
+      "sha256": "73c6ebacc796468b1278130cf4ef567c4a55ad915709703379fc5bc486f37f92",
+      "mode": "0o644"
+    },
+    "docs/comos/server/operational-matrix.json": {
+      "sha256": "eae01e7e9118a0cd63e5b7d8a9206c88f247894ff5775a216aa77ca66aad5766",
+      "mode": "0o644"
+    },
+    "foundation/python/part_contracts.py": {
+      "sha256": "b429007f9a1d47a914d102aa224e6dad5d6cfe13a1fea5cb979106336bdc557c",
+      "mode": "0o644"
+    },
+    "foundation/python/parts_build.py": {
+      "sha256": "04c8f82107dfe12a16b22c794d98829412439d0fb7493993126b5cb49d90c355",
+      "mode": "0o644"
+    },
+    "foundation/python/parts_legacy_v1.py": {
+      "sha256": "f66907047743eefa4a241ce899a1d25f9aac9345c68e37faf3518aae1c088078",
+      "mode": "0o644"
+    },
+    "foundation/python/server_runtime.py": {
+      "sha256": "e1f52a77e3b00ea37c77c5e90f5416b1582b98302b288a2e40b52c6f7a0ab30a",
+      "mode": "0o644"
+    },
+    "foundation/python/system_generations.py": {
+      "sha256": "e4d7040d4be7d05ffe561ea08d700f07dd8482185aaf97713dbc3f908534d856",
+      "mode": "0o644"
+    },
+    "scripts/comos-s-cache-audit.py": {
+      "sha256": "07cfd3e2739df3f68d684042fcc6b7f8aace066d05d102e978f8a60ccfd80531",
+      "mode": "0o755"
+    },
+    "scripts/comos-s-physical": {
+      "sha256": "036ba7790c17808b90864094129513440d01e0e0c0d225e5b473de7016f12b81",
+      "mode": "0o755"
+    },
+    "scripts/comos-s-provision.py": {
+      "sha256": "b7fe38218663020c3b8c3dd3398b55d84c894290b7d490701530fd459915368b",
+      "mode": "0o755"
+    },
+    "scripts/comos-s-virtual-test.py": {
+      "sha256": "3a694e2e33de8065a538e50197ef2d89e894175242aa4d280467736540b3eab9",
+      "mode": "0o755"
+    },
+    "scripts/test-comos-s-exp01.py": {
+      "sha256": "625dd8645f0125ef8095dd89c007b878d53caa52d0b942b6b4ebe978dc08abe3",
+      "mode": "0o755"
+    },
+    "tests/comos/contract-engine-test.py": {
+      "sha256": "d18ca320692b1a2e29046998aad5af0ee65b0fde26a7f0a171b4e27b90cf8615",
+      "mode": "0o644"
+    },
+    "tests/comos/fixtures/workstation-parts-v1.json": {
+      "sha256": "4bf5ee85293e7166f2093c451741bfa6408522c4b7c0757015cda53f7df7297a",
+      "mode": "0o644"
+    },
+    "tests/comos/legacy-contract-test.py": {
+      "sha256": "47c686e7f3cd3544931007319f6591d8e221957d0e87049d0994ecb2144e8a8a",
+      "mode": "0o644"
+    },
+    "tests/comos/server-firewall-netns-test.py": {
+      "sha256": "40ad0961a6176d9390215b400b25eb7cdea7decdb700f2a5e4764ad04a174b56",
+      "mode": "0o644"
+    },
+    "tests/comos/server-policy-check.py": {
+      "sha256": "7140b05aedbd57f51daa76f52de384d07ed2d68d5e88991dd4d72ecf95758e40",
+      "mode": "0o755"
+    },
+    "tests/comos/server-profile-test.py": {
+      "sha256": "7f19f0c86fb9225e5bcebb3c33802f3a66c3af74ce4fc614c2d708bad63a6562",
+      "mode": "0o644"
+    },
+    "tests/comos/server-provision-test.py": {
+      "sha256": "30b6550714b530339b78d664a005824f17b0f5bf9243099ec0fa939ddf494e89",
+      "mode": "0o644"
+    },
+    "tests/comos/server-runtime-test.py": {
+      "sha256": "445ca589596a253206115871ec78572d40d720f5f85a1555ec3f0b09c220ef4d",
+      "mode": "0o644"
+    },
+    "tests/comos/system-generations-test.py": {
+      "sha256": "cd39b161c48c961ac0e009b1e1cdd0f50fb7dcc609d31a2a8add82e0bc951a1f",
+      "mode": "0o644"
+    }
+  }
+}

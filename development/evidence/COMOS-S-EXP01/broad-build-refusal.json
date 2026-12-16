@@ -1,0 +1,15 @@
+{
+  "name": "broad-build-refusal",
+  "state": "blocked-as-required",
+  "exit_code": 1,
+  "commands": [
+    [
+      "scripts/comos-s-physical",
+      "run",
+      "base-packages"
+    ]
+  ],
+  "stderr": "REFUSED: Broad reconstruction requires explicit --allow-broad-build authorization\n",
+  "virtual_acceptance": false,
+  "physical_acceptance": false
+}

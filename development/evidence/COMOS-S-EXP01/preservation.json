@@ -1,0 +1,9 @@
+{
+  "workstation_head_pin_status_unchanged": true,
+  "workstation_build_or_artifact_operations_requested": false,
+  "offline_profile_scripts_byte_preserved": true,
+  "offline_artifact_hashes": {
+    "bzImage": "0c40a87e39d8750c76a226d3e8af2101783af52c3d71e53cf30f186214d9e991",
+    "rootfs.ext2": "08158b2369d9247621e1eeab59d0a37b84064725b72b5743e81c3f35437bfd81"
+  }
+}

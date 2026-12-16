@@ -1,0 +1,60 @@
+{
+  "schema": "comos.parts.plan.v2",
+  "profile": "comos-s-physical",
+  "configuration": "compatible",
+  "parts": {
+    "base-packages": {
+      "reusable": false,
+      "reason": "missing successful receipt",
+      "fingerprint": "3cfb703d9bf7ddfd085777442c781f4a54effdcc463e3eb502697f262e89b4e9",
+      "receipt_digest": null,
+      "depends_on": []
+    },
+    "kernel": {
+      "reusable": false,
+      "reason": "missing successful receipt",
+      "fingerprint": "e7b2be39cefa90c0af4e2e2a53049ee0773099aca4cb62b55c98f1ad627e181a",
+      "receipt_digest": null,
+      "depends_on": [
+        "base-packages"
+      ]
+    },
+    "foundation": {
+      "reusable": false,
+      "reason": "missing successful receipt",
+      "fingerprint": "593ca54ceff25acebb0fcad23589159ae3fedaa6637ca269a7c1adbe37087ebe",
+      "receipt_digest": null,
+      "depends_on": [
+        "base-packages"
+      ]
+    },
+    "operational-config": {
+      "reusable": true,
+      "reason": "verified matching inputs and artifacts",
+      "fingerprint": "ce0d11a61e42870a24c697eed5480e0c397295e32c3498a188c0d361b6fc9e7b",
+      "receipt_digest": "989e532dba0894fa22331b12ea99fd028afaf4d41fcbc9f396f702d851ab6863",
+      "depends_on": []
+    },
+    "initialization": {
+      "reusable": true,
+      "reason": "verified matching inputs and artifacts",
+      "fingerprint": "956a037b92b90adb497caf1d9853bce603689107bfeab93efc7cce1ce9f1baeb",
+      "receipt_digest": "09710edfb2ed3a05982d11068d6a014ba58d9a9a1d0b322328e3e647e4e2011a",
+      "depends_on": []
+    },
+    "image": {
+      "reusable": false,
+      "reason": "missing successful receipt",
+      "fingerprint": "80ab0a3e3650484bf36b87248c38dd540ee961fd48d7b14699683a09f7d5caf2",
+      "receipt_digest": null,
+      "depends_on": [
+        "base-packages",
+        "kernel",
+        "foundation",
+        "operational-config",
+        "initialization"
+      ]
+    }
+  },
+  "acceptance": "host planning only; virtual and physical acceptance pending"
+}

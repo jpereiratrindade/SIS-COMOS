@@ -1,0 +1,10 @@
+test_explicit_data_identity_and_public_key (__main__.Provision.test_explicit_data_identity_and_public_key) ... ok
+test_network_authority_requires_data_and_keys (__main__.Provision.test_network_authority_requires_data_and_keys) ... ok
+test_no_disk_format_or_secret_copy (__main__.Provision.test_no_disk_format_or_secret_copy) ... ok
+test_offline_overlay_is_prepared_without_activation (__main__.Provision.test_offline_overlay_is_prepared_without_activation) ... ok
+test_unconfigured_or_overridden_storage_refused (__main__.Provision.test_unconfigured_or_overridden_storage_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.008s
+
+OK

@@ -1,0 +1,20 @@
+test_arbitrary_service_and_root_command_refused (__main__.Server.test_arbitrary_service_and_root_command_refused) ... ok
+test_authorized_layout_creates_only_scoped_directories (__main__.Server.test_authorized_layout_creates_only_scoped_directories) ... ok
+test_bad_lease_has_no_mutations (__main__.Server.test_bad_lease_has_no_mutations) ... ok
+test_default_is_explicitly_offline (__main__.Server.test_default_is_explicitly_offline) ... ok
+test_firewall_failure_prevents_network (__main__.Server.test_firewall_failure_prevents_network) ... ok
+test_firewall_scoped_and_key_only (__main__.Server.test_firewall_scoped_and_key_only) ... ok
+test_host_sshd_effective_configuration_remains_key_only (__main__.Server.test_host_sshd_effective_configuration_remains_key_only) ... ok
+test_injection_and_open_management_refused (__main__.Server.test_injection_and_open_management_refused) ... ok
+test_invalid_existing_layout_is_never_repaired (__main__.Server.test_invalid_existing_layout_is_never_repaired) ... ok
+test_missing_storage_closes_before_opening_network (__main__.Server.test_missing_storage_closes_before_opening_network) ... ok
+test_missing_storage_never_creates_directories (__main__.Server.test_missing_storage_never_creates_directories) ... ok
+test_reconnect_lease_and_loss (__main__.Server.test_reconnect_lease_and_loss) ... ok
+test_recovery_keeps_network_off (__main__.Server.test_recovery_keeps_network_off) ... ok
+test_service_failure_is_visible (__main__.Server.test_service_failure_is_visible) ... ok
+test_unknown_fields_and_implicit_authority_refused (__main__.Server.test_unknown_fields_and_implicit_authority_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.013s
+
+OK

@@ -1,0 +1,24 @@
+Part evidence: /tmp/tmpqlso3wkl/repo/output/cache/comos-build-evidence/1797447701154895137.json
+Part evidence: /tmp/tmpzxe9gqh1/repo/output/cache/comos-build-evidence/1797447701180003661.json
+Part evidence: /tmp/tmpy23xd9c7/repo/output/cache/comos-build-evidence/1797447701184862933.json
+test_cache_admission_keeps_missing_boot_explicit (__main__.Parts.test_cache_admission_keeps_missing_boot_explicit) ... ok
+test_current_fragment_requirements_are_checked (__main__.Parts.test_current_fragment_requirements_are_checked) ... ok
+test_deterministic_staging_and_ownership (__main__.Parts.test_deterministic_staging_and_ownership) ... ok
+test_disabled_kconfig (__main__.Parts.test_disabled_kconfig) ... ok
+test_host_changes_do_not_mask_runtime_changes (__main__.Parts.test_host_changes_do_not_mask_runtime_changes) ... ok
+test_independent_targets (__main__.Parts.test_independent_targets) ... ok
+test_missing_boot_capabilities_are_explicit (__main__.Parts.test_missing_boot_capabilities_are_explicit) ... ok
+test_only_known_source_version_metadata_can_drift (__main__.Parts.test_only_known_source_version_metadata_can_drift) ... ok
+test_operation_failure_is_not_a_successful_build (__main__.Parts.test_operation_failure_is_not_a_successful_build) ... ok
+test_retired_disabled_symbol_is_not_a_behavior_change (__main__.Parts.test_retired_disabled_symbol_is_not_a_behavior_change) ... ok
+test_runtime_foundation_change_refuses_cache (__main__.Parts.test_runtime_foundation_change_refuses_cache) ... ok
+test_session_change_produces_different_part (__main__.Parts.test_session_change_produces_different_part) ... ok
+test_session_detects_protected_artifact_mutation (__main__.Parts.test_session_detects_protected_artifact_mutation) ... ok
+test_source_race_rejected (__main__.Parts.test_source_race_rejected) ... ok
+test_toolchain_change_refuses_cache (__main__.Parts.test_toolchain_change_refuses_cache) ... ok
+test_traversal_and_symlink_refused (__main__.Parts.test_traversal_and_symlink_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.088s
+
+OK

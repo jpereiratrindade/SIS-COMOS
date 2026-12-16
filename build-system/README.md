@@ -1,3 +1,27 @@
+# Motor comum de partes — contratos v2
+
+`comos-parts` despacha por versão do contrato. O motor v2 é independente de
+aplicações: DAG, operações, fontes, artefatos e verificações vêm do contrato.
+O adaptador v1 conserva o comportamento histórico do consumidor COMOS-W.
+
+Veja [COMOS-S-EXP01](../docs/comos/server/COMOS-S-EXP01.md),
+[decisão arquitetural](../docs/comos/server/ADR-001-contract-engine.md) e
+[contrato do servidor](../contracts/server-physical-parts.json).
+Nenhuma migração de pin ou artefato do COMOS-W é feita por este incremento.
+
+```sh
+scripts/comos-s-physical plan
+scripts/comos-s-physical configure
+scripts/comos-s-physical run operational-config
+scripts/comos-s-physical run initialization
+scripts/test-comos-s-exp01.py
+```
+
+Configure só um output novo. Os dois `run` acima apenas preparam arquivos privados.
+Pacotes-base e imagem exigem autorização explícita adicional de construção ampla;
+a opção do CLI não substitui essa autorização. Não há deployment ou escrita de
+mídia no motor comum.
+
 # COMOS-BUILD-EXP00-A — Incremental build / boot deployment
 
 For the active GRAPH-only composition, use `comos-parts` through W's

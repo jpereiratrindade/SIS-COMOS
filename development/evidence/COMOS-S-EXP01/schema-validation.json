@@ -1,0 +1,6 @@
+{
+  "state": "passed",
+  "scope": "host JSON schema validation only",
+  "contract": "contracts/server-physical-parts.json",
+  "schema": "contracts/parts-v2.schema.json"
+}

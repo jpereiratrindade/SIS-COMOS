@@ -1,0 +1,17 @@
+{
+  "name": "uefi-validation-gate",
+  "state": "blocked-as-required",
+  "exit_code": 1,
+  "commands": [
+    [
+      "python3",
+      "-B",
+      "scripts/comos-s-virtual-test.py",
+      "--seconds",
+      "10"
+    ]
+  ],
+  "stderr": "REFUSED: No compatible verified physical-profile image receipt; UEFI validation pending\n",
+  "virtual_acceptance": false,
+  "physical_acceptance": false
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "comos.operational.matrix.v1",
+  "experiment": "COMOS-S-EXP01",
+  "base": "a24c5f8fcc95c7a8b59b93e6e0c855080c2a88a5",
+  "status": "candidate",
+  "virtual_acceptance": false,
+  "physical_acceptance": false,
+  "responsibilities": [
+    {
+      "id": "engine",
+      "responsibility": "Motor comum",
+      "implementation": "host-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Real part builds with measured stamps/logs"
+    },
+    {
+      "id": "compatibility",
+      "responsibility": "COMOS-W/v1",
+      "implementation": "host-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Consumer migration and pin acceptance remain separate"
+    },
+    {
+      "id": "uefi",
+      "responsibility": "UEFI/headless",
+      "implementation": "recipe-and-kconfig",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "OVMF boot of compatible candidate"
+    },
+    {
+      "id": "recovery",
+      "responsibility": "Recuperacao",
+      "implementation": "policy-host-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Independent known-good boot and restore"
+    },
+    {
+      "id": "hardware",
+      "responsibility": "Hardware",
+      "implementation": "declared",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Effective kernel fragments and physical inventory"
+    },
+    {
+      "id": "network",
+      "responsibility": "Ethernet/DHCP",
+      "implementation": "host-policy-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Guest link loss and reconnection"
+    },
+    {
+      "id": "ssh",
+      "responsibility": "Administracao SSH",
+      "implementation": "host-policy-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Real target key authentication and negative access tests"
+    },
+    {
+      "id": "local-admin",
+      "responsibility": "Administracao local",
+      "implementation": "prepared",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Authenticated console and bounded privileged operations"
+    },
+    {
+      "id": "identities",
+      "responsibility": "Identidades/autoridades",
+      "implementation": "host-policy-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Target UID/GID and privilege denial"
+    },
+    {
+      "id": "protected-base",
+      "responsibility": "Sistema-base RO",
+      "implementation": "recipe-and-kconfig",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Target write denial and boot trust decision"
+    },
+    {
+      "id": "storage",
+      "responsibility": "Dados autorizados",
+      "implementation": "host-policy-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Guest persistence, corruption, ENOSPC and abrupt power loss"
+    },
+    {
+      "id": "services",
+      "responsibility": "Servicos nativos",
+      "implementation": "host-policy-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Target supervision/resource enforcement and SIS program"
+    },
+    {
+      "id": "observability",
+      "responsibility": "Estado/logs",
+      "implementation": "implemented",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Target logs, bounds and authorized persistence"
+    },
+    {
+      "id": "packages",
+      "responsibility": "COMOS-PKG",
+      "implementation": "host-regression-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Target package install/remove/recovery"
+    },
+    {
+      "id": "development",
+      "responsibility": "COMOS-CDK",
+      "implementation": "host-regression-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Authorized executable area and real SIS program"
+    },
+    {
+      "id": "updates",
+      "responsibility": "Atualizacao/reversao",
+      "implementation": "signed-staging-host-tested",
+      "host_evidence": "development/evidence/COMOS-S-EXP01/host-checks-final/summary.json",
+      "virtual": "pending",
+      "physical": "pending",
+      "exit_criterion": "Boot activation, system rollback, migrations and restore"
+    }
+  ]
+}

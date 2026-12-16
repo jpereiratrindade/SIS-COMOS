@@ -1,0 +1,12 @@
+test_corrupt_checkpoint_refused (__main__.Core.test_corrupt_checkpoint_refused) ... ok
+test_invalid_steps (__main__.Core.test_invalid_steps) ... ok
+test_inventory (__main__.Core.test_inventory) ... ok
+test_lock_refuses_concurrent_writer (__main__.Core.test_lock_refuses_concurrent_writer) ... ok
+test_namespace_probe (__main__.Core.test_namespace_probe) ... skipped 'namespace unshare: Operation not permitted'
+test_resume_matches_uninterrupted (__main__.Core.test_resume_matches_uninterrupted) ... ok
+test_symlink_checkpoint_refused (__main__.Core.test_symlink_checkpoint_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.868s
+
+OK (skipped=1)

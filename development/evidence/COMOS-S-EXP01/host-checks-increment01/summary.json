@@ -1,0 +1,153 @@
+{
+  "schema": "comos.host.validation.v1",
+  "experiment": "COMOS-S-EXP01",
+  "timestamp": "2026-12-16T16:01:39.134259-03:00",
+  "scope": "host-only; firewall isolated in disposable network namespace",
+  "checks": [
+    {
+      "name": "foundation",
+      "exit_code": 0,
+      "tests": 23,
+      "skipped": 0,
+      "log": "foundation.log"
+    },
+    {
+      "name": "build-state",
+      "exit_code": 0,
+      "tests": 2,
+      "skipped": 0,
+      "log": "build-state.log"
+    },
+    {
+      "name": "parts-build",
+      "exit_code": 0,
+      "tests": 16,
+      "skipped": 0,
+      "log": "parts-build.log"
+    },
+    {
+      "name": "contract-engine",
+      "exit_code": 0,
+      "tests": 16,
+      "skipped": 0,
+      "log": "contract-engine.log"
+    },
+    {
+      "name": "legacy-contract",
+      "exit_code": 0,
+      "tests": 3,
+      "skipped": 0,
+      "log": "legacy-contract.log"
+    },
+    {
+      "name": "server-runtime",
+      "exit_code": 0,
+      "tests": 11,
+      "skipped": 0,
+      "log": "server-runtime.log"
+    },
+    {
+      "name": "system-generations",
+      "exit_code": 0,
+      "tests": 6,
+      "skipped": 0,
+      "log": "system-generations.log"
+    },
+    {
+      "name": "server-provision",
+      "exit_code": 0,
+      "tests": 5,
+      "skipped": 0,
+      "log": "server-provision.log"
+    },
+    {
+      "name": "server-profile",
+      "exit_code": 0,
+      "tests": 5,
+      "skipped": 0,
+      "log": "server-profile.log"
+    },
+    {
+      "name": "elf-closure",
+      "exit_code": 0,
+      "tests": 3,
+      "skipped": 0,
+      "log": "elf-closure.log"
+    },
+    {
+      "name": "part-image",
+      "exit_code": 0,
+      "tests": 1,
+      "skipped": 0,
+      "log": "part-image.log"
+    },
+    {
+      "name": "native",
+      "exit_code": 0,
+      "tests": 7,
+      "skipped": 1,
+      "log": "native.log"
+    },
+    {
+      "name": "incremental-v1",
+      "exit_code": 0,
+      "tests": 28,
+      "skipped": 0,
+      "log": "incremental-v1.log"
+    },
+    {
+      "name": "firewall-netns",
+      "exit_code": 0,
+      "tests": 2,
+      "skipped": 0,
+      "log": "firewall-netns.log"
+    },
+    {
+      "name": "grub-syntax",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0,
+      "log": "grub-syntax.log"
+    },
+    {
+      "name": "shell-post-build.sh",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0,
+      "log": "shell-post-build.sh.log"
+    },
+    {
+      "name": "shell-post-image.sh",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0,
+      "log": "shell-post-image.sh.log"
+    },
+    {
+      "name": "shell-rootfs-overlay-etc-init.d-S40comos-server",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0,
+      "log": "shell-rootfs-overlay-etc-init.d-S40comos-server.log"
+    },
+    {
+      "name": "shell-rootfs-overlay-usr-lib-comos-dhcp-event",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0,
+      "log": "shell-rootfs-overlay-usr-lib-comos-dhcp-event.log"
+    },
+    {
+      "name": "shell-storage-init.sh",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0,
+      "log": "shell-storage-init.sh.log"
+    }
+  ],
+  "virtual_acceptance": "pending: no compatible built physical-profile image",
+  "physical_acceptance": "pending: no device deployment authorized",
+  "state": "host-checks-passed",
+  "tests": 128,
+  "skipped": 1
+}

@@ -1,0 +1,49 @@
+
+running 2 tests
+test tests::malformed ... ok
+test tests::valid ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test tests::reject_bad_storage_states ... ok
+test tests::valid_and_invalid_identity_states ... ok
+test tests::valid_and_invalid_snapshots ... ok
+test tests::valid_storage_states ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test tests::valid_and_invalid_devarea_states ... ok
+test tests::valid_and_invalid_exec_requests ... ok
+test tests::valid_cdk_manifest_and_path_confinement ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test tests::valid_and_invalid_generations ... ok
+test tests::valid_manifest_and_abi_role_checks ... ok
+test tests::reject_scripts_deps_data_exec_and_collisions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.035s
+
+OK
+test_download_evidence_is_separate_from_install (__main__.SourceTests.test_download_evidence_is_separate_from_install) ... ok
+test_download_plan_is_acquisition_only (__main__.SourceTests.test_download_plan_is_acquisition_only) ... ok
+test_existing_acquisition_not_overwritten (__main__.SourceTests.test_existing_acquisition_not_overwritten) ... ok
+test_inspection_never_promotes_trust (__main__.SourceTests.test_inspection_never_promotes_trust) ... ok
+test_no_root (__main__.SourceTests.test_no_root) ... ok
+test_reject_options_urls_and_repo_globs (__main__.SourceTests.test_reject_options_urls_and_repo_globs) ... ok
+test_symlink_rejected (__main__.SourceTests.test_symlink_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK

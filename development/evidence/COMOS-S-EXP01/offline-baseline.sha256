@@ -1,0 +1,4 @@
+e09fbb783da4761962fac02bf67df7e6005974f94f854b4b314de3c1eda6ea3c  scripts/comos-s-build.sh
+f5c7184533bab5f7d18212cdcba4d3f2171b1b670a0391e657e3f8e1533a785a  scripts/comos-s-qemu.sh
+0c1e08641d0ee118eac27e6bb8a07f5bd4cbcf89a08132ddb8fe64232c508819  configs/comos_s_qemu_x86_64_defconfig
+0745097846bc11e24708e504310304f2519f9875dfbf43b1742db59ee475818c  board/comos-s/post-build.sh
