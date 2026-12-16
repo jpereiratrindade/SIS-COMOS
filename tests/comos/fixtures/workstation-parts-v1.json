@@ -1,0 +1,60 @@
+{
+  "schema": "comos.parts.v1",
+  "profile": "graph",
+  "buildroot_version": "2026.08.1",
+  "output_prefix": "live-uefi-x86_64-comos-w-graph",
+  "defconfig": "configs/comos_w_graph_live_x86_64_defconfig",
+  "policy": "tests/comos/graph-live-policy.py",
+  "boot_script": "board/comos-w-live/post-image-efi.sh",
+  "elf_entries": ["/usr/bin/sis-graph-wayland", "/usr/bin/weston", "/usr/bin/weston-simple-shm", "/sbin/udevd"],
+  "graph_cache_options": {
+    "SIS_GRAPH_CXX26": "OFF", "SIS_GRAPH_NATIVE_SEAT": "ON",
+    "SIS_GRAPH_TYPOGRAPHY": "ON", "SIS_GRAPH_WAYLAND": "ON", "SIS_GRAPH_X11": "OFF"
+  },
+  "protected": [
+    "build/linux-*/.stamp_*", "build/weston-*/.stamp_*", "build/wayland-*/.stamp_*",
+    "build/wayland-protocols-*/.stamp_*", "build/sis-graph-*/.stamp_*",
+    "images/bzImage", "build/linux-*/arch/x86/boot/bzImage",
+    "target/usr/bin/weston", "target/usr/bin/sis-graph-wayland",
+    "target/usr/lib/libweston*", "target/usr/lib/libweston-*/*",
+    "target/usr/lib/weston/*", "target/usr/lib/libwayland-*.so.*",
+    "target/usr/lib/libsis_graph*.so*"
+  ],
+  "parts": {
+    "configuration": {
+      "sources": ["contracts/workstation-parts.json", "Config.in", "external.*", "configs/comos_w_graph_live_x86_64_defconfig", "package/sis-graph/*"],
+      "depends_on": ["foundation", "toolchain"], "authority": "host-only configuration"
+    },
+    "session": {
+      "sources": ["board/comos-w-graph/comos-graph-session", "board/comos-w-graph/comos-graph-start", "board/comos-w-seat/*"],
+      "depends_on": ["graph", "weston", "wayland", "seatd", "foundation-storage", "authenticated-recovery"],
+      "authority": "root supervisor; UID 1000 compositor/client; authenticated UID 1001 recovery",
+      "files": [
+        {"source": "board/comos-w-graph/comos-graph-session", "target": "usr/bin/comos-w-session", "mode": "0755"},
+        {"source": "board/comos-w-graph/comos-graph-start", "target": "usr/sbin/comos-w-live-start", "mode": "0755"},
+        {"source": "board/comos-w-seat/rootfs/usr/sbin/comos-seat-cleanup", "target": "usr/sbin/comos-seat-cleanup", "mode": "0755"},
+        {"source": "board/comos-w-seat/rootfs/etc/init.d/S90comos-seat", "target": "etc/init.d/S90comos-seat", "mode": "0755"}
+      ]
+    },
+    "graph": {
+      "sources": ["graph/src/*", "graph/include/*", "graph/CMakeLists.txt", "graph/COPYING", "workstation/*.py"],
+      "depends_on": ["toolchain", "wayland", "wayland-protocols", "harfbuzz", "libxkbcommon", "python3", "foundation-pkg-cdk"],
+      "authority": "unprivileged UID 1000; typed requests only"
+    },
+    "kernel": {
+      "sources": ["board/comos-w-live/linux.fragment", "board/comos-w-live/patches/*"],
+      "depends_on": ["toolchain", "linux-upstream", "effective-kconfig"],
+      "authority": "kernel; no new runtime privilege introduced by host builder"
+    },
+    "boot": {
+      "sources": ["board/comos-w-live/*.in", "board/comos-w-live/*.py", "board/comos-w-live/ram-init.sh", "board/comos-w-live/post-image-efi.sh", "board/comos-w-live/busybox-boot.fragment", "board/comos-w/busybox.fragment"],
+      "depends_on": ["kernel", "busybox", "finalized-rootfs", "grub", "host-genimage", "host-mtools"],
+      "authority": "early PID 1; read-only RAM root; no automatic disk fallback"
+    },
+    "assembly": {
+      "sources": ["board/comos-w-graph/post-*.sh", "board/comos-w-live/post-fakeroot.sh", "board/comos-w-live/rootfs-overlay/*", "board/comos-w-live/users.txt", "scripts/graph*", "tests/comos/graph-live-policy.py", "tests/comos/live-image-verify.py", "tests/comos/live-boot-config-test.py", "tests/comos/graph-amdgpu-artifact-test.py"],
+      "depends_on": ["configuration", "session", "graph", "kernel", "boot-recipes", "foundation"],
+      "authority": "host fakeroot; external private operator hash; no device writes"
+    }
+  }
+}

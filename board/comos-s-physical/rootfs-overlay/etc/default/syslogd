@@ -1,0 +1,2 @@
+# Bounded local logs on the dedicated volatile /var/log filesystem.
+SYSLOGD_ARGS="-s 256 -b 4 -O /var/log/messages"

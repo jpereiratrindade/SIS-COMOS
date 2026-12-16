@@ -1,0 +1,343 @@
+{
+  "schema": "comos.parts.v2",
+  "profile": "comos-s-physical",
+  "output": "comos-s-physical-exp01",
+  "buildroot_version": "2026.08.1",
+  "defconfig": "configs/comos_s_physical_x86_64_defconfig",
+  "identity_inputs": [
+    "configs/comos_s_physical_x86_64_defconfig",
+    "Config.in",
+    "external.mk",
+    "external.desc",
+    "package/*/*.mk",
+    "package/*/Config.in",
+    "board/comos-s-physical/linux.config"
+  ],
+  "parts": {
+    "base-packages": {
+      "sources": [
+        "configs/comos_s_physical_x86_64_defconfig"
+      ],
+      "depends_on": [],
+      "operations": [
+        {
+          "kind": "make",
+          "targets": [
+            "toolchain",
+            "busybox",
+            "openssh",
+            "nftables",
+            "grub2",
+            "host-genimage",
+            "host-dosfstools",
+            "host-mtools"
+          ],
+          "broad": true
+        }
+      ],
+      "artifacts": [
+        "target/usr/sbin/sshd",
+        "target/usr/sbin/nft",
+        "target/bin/busybox",
+        "images/efi-part/EFI/BOOT/bootx64.efi"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ],
+      "checks": [
+        {
+          "kind": "kconfig-fragments",
+          "config": "build/busybox-*/.config",
+          "fragments": [
+            "board/comos-s-physical/busybox.fragment"
+          ]
+        },
+        {
+          "kind": "elf-closure",
+          "entries": [
+            "/usr/sbin/sshd",
+            "/usr/sbin/nft"
+          ]
+        }
+      ],
+      "artifact_trees": [
+        "host/opt/ext-toolchain"
+      ]
+    },
+    "kernel": {
+      "sources": [
+        "board/elo/comos/linux.fragment",
+        "board/comos-s-physical/linux.fragment",
+        "board/comos-s-physical/linux.config"
+      ],
+      "depends_on": [
+        "base-packages"
+      ],
+      "operations": [
+        {
+          "kind": "make",
+          "targets": [
+            "linux-reconfigure"
+          ],
+          "broad": false
+        }
+      ],
+      "artifacts": [
+        "images/bzImage"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ],
+      "checks": [
+        {
+          "kind": "kconfig-fragments",
+          "config": "build/linux-*/.config",
+          "fragments": [
+            "board/comos-s-physical/linux.config",
+            "board/elo/comos/linux.fragment",
+            "board/comos-s-physical/linux.fragment"
+          ]
+        }
+      ]
+    },
+    "foundation": {
+      "sources": [
+        "foundation/python/pkg_manager.py",
+        "foundation/python/dev_workspace.py",
+        "foundation/tools/comos-pkg",
+        "foundation/tools/comos-cdk",
+        "package/comos-core/src/*",
+        "board/comos-common/*",
+        "board/comos-common/rootfs/*"
+      ],
+      "depends_on": [
+        "base-packages"
+      ],
+      "operations": [
+        {
+          "kind": "make",
+          "targets": [
+            "comos-core-dirclean",
+            "comos-pkg-dirclean",
+            "comos-cdk-dirclean"
+          ],
+          "broad": false
+        },
+        {
+          "kind": "make",
+          "targets": [
+            "comos-core",
+            "comos-pkg",
+            "comos-cdk"
+          ],
+          "broad": false
+        }
+      ],
+      "artifacts": [
+        "target/usr/bin/comos-core",
+        "target/usr/bin/comos-pkg",
+        "target/usr/bin/comos-cdk",
+        "target/usr/lib/comos/pkg_manager.py",
+        "target/usr/lib/comos/dev_workspace.py"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ],
+      "checks": [
+        {
+          "kind": "elf-closure",
+          "entries": [
+            "/usr/bin/comos-core"
+          ]
+        }
+      ]
+    },
+    "operational-config": {
+      "sources": [
+        "board/comos-s-physical/rootfs-overlay/*",
+        "foundation/python/server_runtime.py",
+        "foundation/python/system_generations.py"
+      ],
+      "depends_on": [],
+      "operations": [
+        {
+          "kind": "stage",
+          "artifact": "parts/operational-config.tar",
+          "files": [
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/comos/devarea.conf",
+              "target": "etc/comos/devarea.conf",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/comos/profile.conf",
+              "target": "etc/comos/profile.conf",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/comos/server.json",
+              "target": "etc/comos/server.json",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/fstab",
+              "target": "etc/fstab",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/init.d/S40comos-server",
+              "target": "etc/init.d/S40comos-server",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/os-release",
+              "target": "etc/os-release",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/usr/lib/comos/dhcp-event",
+              "target": "usr/lib/comos/dhcp-event",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/usr/sbin/comos-server",
+              "target": "usr/sbin/comos-server",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/usr/sbin/comos-system-generation",
+              "target": "usr/sbin/comos-system-generation",
+              "mode": "0755"
+            },
+            {
+              "source": "foundation/python/server_runtime.py",
+              "target": "usr/lib/comos/server_runtime.py",
+              "mode": "0644"
+            },
+            {
+              "source": "foundation/python/system_generations.py",
+              "target": "usr/lib/comos/system_generations.py",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/default/syslogd",
+              "target": "etc/default/syslogd",
+              "mode": "0644"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        "parts/operational-config.tar"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ]
+    },
+    "initialization": {
+      "sources": [
+        "board/comos-s-physical/grub.cfg",
+        "board/comos-s-physical/genimage.cfg",
+        "board/comos-s-physical/post-image.sh",
+        "board/comos-s-physical/storage-init.sh"
+      ],
+      "depends_on": [],
+      "operations": [
+        {
+          "kind": "stage",
+          "artifact": "parts/initialization.tar",
+          "files": [
+            {
+              "source": "board/comos-s-physical/grub.cfg",
+              "target": "EFI/BOOT/grub.cfg",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/genimage.cfg",
+              "target": "genimage.cfg",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/storage-init.sh",
+              "target": "etc/init.d/S35comos-data",
+              "mode": "0755"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        "parts/initialization.tar"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ]
+    },
+    "image": {
+      "sources": [
+        "board/comos-s-physical/*",
+        "tests/comos/server-policy-check.py"
+      ],
+      "depends_on": [
+        "base-packages",
+        "kernel",
+        "foundation",
+        "operational-config",
+        "initialization"
+      ],
+      "operations": [
+        {
+          "kind": "make",
+          "targets": [],
+          "broad": true,
+          "isolated_target": true
+        },
+        {
+          "kind": "command",
+          "argv": [
+            "{workspace}/tests/comos/server-policy-check.py",
+            "{output}/.config",
+            "{target}"
+          ]
+        }
+      ],
+      "artifacts": [
+        "images/rootfs.ext2",
+        "images/comos-s-disk.img",
+        "images/COMOS-S-PHYSICAL-SHA256SUMS"
+      ],
+      "authority": "host-only; no activation",
+      "failure": "fail closed; no successful receipt on failure",
+      "recovery": "preserve accepted output; retry only explicitly",
+      "acceptance": [
+        "matching input/dependency receipts",
+        "declared artifact hashes",
+        "host checks only; runtime pending"
+      ]
+    }
+  }
+}

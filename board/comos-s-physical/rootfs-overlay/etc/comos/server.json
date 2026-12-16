@@ -1,0 +1,6 @@
+{
+  "schema": "comos.server.v1",
+  "network": {"enabled": false, "interface": "", "mac": "", "mode": "dhcp", "management_cidrs": []},
+  "ssh": {"enabled": false, "port": 22},
+  "services": []
+}
