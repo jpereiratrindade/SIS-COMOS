@@ -1,2 +1,3 @@
 # Preserve raw serial captures (ANSI control bytes and CR) without text diffs.
 development/evidence/COMOS-S-EXP02-2026-12-17/**/serial.log -diff
+development/evidence/COMOS-S-EXP02-2026-12-17/**/recovery-ssh-refused.log -diff

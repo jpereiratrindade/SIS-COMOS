@@ -119,7 +119,9 @@ e bundle comprimido). O disco interno conserva o plano de quatro partições.
 O helper offline extrai o bundle verificado em RAM, inspeciona o destino e não
 instala automaticamente. Escrita exige ação local explícita e serial repetido.
 Primeiro boot da mídia chegou à recuperação, mas tar sem `-z` impediu extração.
-Helper foi corrigido para gunzip + tar por pipe; novo ensaio ainda pendente.
+Helper foi corrigido para gunzip + tar por pipe. Segunda mídia extraiu o
+bundle em RAM, mas preflight encontrou zlib ausente no Python mínimo. CRC32
+foi migrado para binascii e validado no COMOS; nova composição ainda pendente.
 A mídia não substitui o pendrive previamente aceito nesta etapa.
 
 ## SDK: ensaio real no 169

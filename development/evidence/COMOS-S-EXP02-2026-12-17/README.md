@@ -55,3 +55,13 @@ Nenhum disco físico nem pendrive foi regravado.
   e montou o bundle somente leitura, mas extração falhou: BusyBox tar não tem
   `-z`. Helper corrigido para gunzip + tar por pipe; correção ainda exige novo
   ensaio. Nenhuma instalação foi executada automaticamente.
+
+## Ponto de retomada e segunda mídia
+
+- `recovery-vm-01/`: recuperação UEFI normal sem volumes persistentes ou SSH.
+- `offline-media-02/`: bundle extraído e verificado em RAM; preflight recusado
+  por zlib ausente no Python mínimo. Fonte corrigida para binascii, validada
+  no COMOS (`native-crc-fixed.log`) e em oito regressões de instalação.
+- `independent-backup-verification.json`: GPT/componentes da mídia 02 conferidos
+  na workstation. Cópia recusada preservada para diagnóstico, sem promoção.
+- Retomada: `development/COMOS-S-EXP02-RESUME-2026-12-17.md`.

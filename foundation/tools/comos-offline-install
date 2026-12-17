@@ -58,7 +58,8 @@ def main():
             subprocess.run(command+['install-disk', '--authorize-erase-serial', args.authorize_erase_serial], check=True)
         else:
             result = subprocess.run(command+['preflight-disk'])
-            print('COMOS_OFFLINE_READY; preflight_exit='+str(result.returncode)+'; physical installation requires explicit authorization', flush=True)
+            if result.returncode: raise ValueError('Destination preflight refused; inspect preceding diagnostic')
+            print('COMOS_OFFLINE_READY; preflight passed; physical installation requires explicit authorization', flush=True)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(1, 'OFFLINE REFUSED/FAILED: '+str(exc)+'\n')
 

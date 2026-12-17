@@ -1,0 +1,440 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
+BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
+[H[J[1;1H[?25l[m[H[J[1;1H[2;30HGNU GRUB  version 2.14
+
+[m[4;2H+----------------------------------------------------------------------------+[5;2H|[5;79H|[6;2H|[6;79H|[7;2H|[7;79H|[8;2H|[8;79H|[9;2H|[9;79H|[10;2H|[10;79H|[11;2H|[11;79H|[12;2H|[12;79H|[13;2H|[13;79H|[14;2H|[14;79H|[15;2H|[15;79H|[16;2H|[16;79H|[17;2H+----------------------------------------------------------------------------+[m[18;2H[19;2H[m     Use the ^ and v keys to select which entry is highlighted.          
+      Press enter to boot the selected OS, `e' to edit the commands       
+      before booting or `c' for a command-line.                           [5;80H [7m[5;3H*COMOS-S EXP02 OFFLINE INSTALLER - no automatic disk writes                 [m[5;78H[m[m[6;3H                                                                            [m[6;78H[m[m[7;3H                                                                            [m[7;78H[m[m[8;3H                                                                            [m[8;78H[m[m[9;3H                                                                            [m[9;78H[m[m[10;3H                                                                            [m[10;78H[m[m[11;3H                                                                            [m[11;78H[m[m[12;3H                                                                            [m[12;78H[m[m[13;3H                                                                            [m[13;78H[m[m[14;3H                                                                            [m[14;78H[m[m[15;3H                                                                            [m[15;78H[m[m[16;3H                                                                            [m[16;78H[m[16;80H [5;78H[0m[30m[40m[2J[001;001H[0m[37m[40m[002;110HGNU GRUB  version 2.14
+
+[004;002H┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐[005;002H│[005;239H│[006;002H│[006;239H│[007;002H│[007;239H│[008;002H│[008;239H│[009;002H│[009;239H│[010;002H│[010;239H│[011;002H│[011;239H│[012;002H│[012;239H│[013;002H│[013;239H│[014;002H│[014;239H│[015;002H│[015;239H│[016;002H│[016;239H│[017;002H│[017;239H│[018;002H│[018;239H│[019;002H│[019;239H│[020;002H│[020;239H│[021;002H│[021;239H│[022;002H│[022;239H│[023;002H│[023;239H│[024;002H│[024;239H│[025;002H│[025;239H│[026;002H│[026;239H│[027;002H│[027;239H│[028;002H│[028;239H│[029;002H│[029;239H│[030;002H│[030;239H│[031;002H│[031;239H│[032;002H│[032;239H│[033;002H│[033;239H│[034;002H│[034;239H│[035;002H│[035;239H│[036;002H│[036;239H│[037;002H│[037;239H│[038;002H│[038;239H│[039;002H│[039;239H│[040;002H│[040;239H│[041;002H│[041;239H│[042;002H│[042;239H│[043;002H│[043;239H│[044;002H│[044;239H│[045;002H│[045;239H│[046;002H│[046;239H│[047;002H│[047;239H│[048;002H│[048;239H│[049;002H│[049;239H│[050;002H└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘[051;002H[052;002H     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                                                                                                          
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                                                                                                             [005;240H [0m[30m[47m[005;003H*COMOS-S EXP02 OFFLINE INSTALLER - no automatic disk writes                                                                                                                                                                                 [0m[37m[40m[005;238H[006;003H                                                                                                                                                                                                                                            [006;238H[007;003H                                                                                                                                                                                                                                            [007;238H[008;003H                                                                                                                                                                                                                                            [008;238H[009;003H                                                                                                                                                                                                                                            [009;238H[010;003H                                                                                                                                                                                                                                            [010;238H[011;003H                                                                                                                                                                                                                                            [011;238H[012;003H                                                                                                                                                                                                                                            [012;238H[013;003H                                                                                                                                                                                                                                            [013;238H[014;003H                                                                                                                                                                                                                                            [014;238H[015;003H                                                                                                                                                                                                                                            [015;238H[016;003H                                                                                                                                                                                                                                            [016;238H[017;003H                                                                                                                                                                                                                                            [017;238H[018;003H                                                                                                                                                                                                                                            [018;238H[019;003H                                                                                                                                                                                                                                            [019;238H[020;003H                                                                                                                                                                                                                                            [020;238H[021;003H                                                                                                                                                                                                                                            [021;238H[022;003H                                                                                                                                                                                                                                            [022;238H[023;003H                                                                                                                                                                                                                                            [023;238H[024;003H                                                                                                                                                                                                                                            [024;238H[025;003H                                                                                                                                                                                                                                            [025;238H[026;003H                                                                                                                                                                                                                                            [026;238H[027;003H                                                                                                                                                                                                                                            [027;238H[028;003H                                                                                                                                                                                                                                            [028;238H[029;003H                                                                                                                                                                                                                                            [029;238H[030;003H                                                                                                                                                                                                                                            [030;238H[031;003H                                                                                                                                                                                                                                            [031;238H[032;003H                                                                                                                                                                                                                                            [032;238H[033;003H                                                                                                                                                                                                                                            [033;238H[034;003H                                                                                                                                                                                                                                            [034;238H[035;003H                                                                                                                                                                                                                                            [035;238H[036;003H                                                                                                                                                                                                                                            [036;238H[037;003H                                                                                                                                                                                                                                            [037;238H[038;003H                                                                                                                                                                                                                                            [038;238H[039;003H                                                                                                                                                                                                                                            [039;238H[040;003H                                                                                                                                                                                                                                            [040;238H[041;003H                                                                                                                                                                                                                                            [041;238H[042;003H                                                                                                                                                                                                                                            [042;238H[043;003H                                                                                                                                                                                                                                            [043;238H[044;003H                                                                                                                                                                                                                                            [044;238H[045;003H                                                                                                                                                                                                                                            [045;238H[046;003H                                                                                                                                                                                                                                            [046;238H[047;003H                                                                                                                                                                                                                                            [047;238H[048;003H                                                                                                                                                                                                                                            [048;238H[049;003H                                                                                                                                                                                                                                            [049;238H[049;240H [005;238H[054;001H   The highlighted entry will be executed automatically in 3s.                                                                                                                                                                                 [005;238H[22;1H   The highlighted entry will be executed automatically in 3s.                 [5;78H[054;001H   The highlighted entry will be executed automatically in 2s.                                                                                                                                                                                 [005;238H[22;1H   The highlighted entry will be executed automatically in 2s.                 [5;78H[054;001H   The highlighted entry will be executed automatically in 1s.                                                                                                                                                                                 [005;238H[22;1H   The highlighted entry will be executed automatically in 1s.                 [5;78H[054;001H   The highlighted entry will be executed automatically in 0s.                                                                                                                                                                                 [005;238H[22;1H   The highlighted entry will be executed automatically in 0s.                 [5;78H[0m[30m[40m[2J[001;001H[0m[37m[40m[?25h[H[J[1;1H    Booting `COMOS-S EXP02 OFFLINE INSTALLER - no automatic disk writes'Booting `COMOS-S EXP02 OFFLINE INSTALLER - no automatic disk writes'
+
+
+
+Linux version 6.18.7 (jpereiratrindade@toolbx) (x86_64-linux-gcc.br_real (Buildroot 2021.11-18033-g83947c7bb6) 14.3.0, GNU ld (GNU Binutils) 2.43.1) #1 SMP PREEMPT_DYNAMIC Wed Dec 16 16:47:07 -03 2026
+Command line: BOOT_IMAGE=/bzImage root=PARTUUID=ad8587fa-f856-4de4-902a-6feb16ca4008 rootwait ro rootflags=noload comos.mode=recovery net.ifnames=0 biosdevname=0 console=tty0 console=ttyS0,115200n8
+BIOS-provided physical RAM map:
+BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+BIOS-e820: [mem 0x0000000000100000-0x00000000007fffff] usable
+BIOS-e820: [mem 0x0000000000800000-0x0000000000807fff] ACPI NVS
+BIOS-e820: [mem 0x0000000000808000-0x000000000080afff] usable
+BIOS-e820: [mem 0x000000000080b000-0x000000000080bfff] ACPI NVS
+BIOS-e820: [mem 0x000000000080c000-0x0000000000811fff] usable
+BIOS-e820: [mem 0x0000000000812000-0x00000000008fffff] ACPI NVS
+BIOS-e820: [mem 0x0000000000900000-0x000000007f8ecfff] usable
+BIOS-e820: [mem 0x000000007f8ed000-0x000000007fb6cfff] reserved
+BIOS-e820: [mem 0x000000007fb6d000-0x000000007fb7efff] ACPI data
+BIOS-e820: [mem 0x000000007fb7f000-0x000000007fbfefff] ACPI NVS
+BIOS-e820: [mem 0x000000007fbff000-0x000000007ff01fff] usable
+BIOS-e820: [mem 0x000000007ff02000-0x000000007ff05fff] reserved
+BIOS-e820: [mem 0x000000007ff06000-0x000000007ff07fff] ACPI NVS
+BIOS-e820: [mem 0x000000007ff08000-0x000000007ff4ffff] usable
+BIOS-e820: [mem 0x000000007ff50000-0x000000007ff6ffff] reserved
+BIOS-e820: [mem 0x000000007ff70000-0x000000007fffffff] ACPI NVS
+BIOS-e820: [mem 0x00000000e0000000-0x00000000efffffff] reserved
+BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+BIOS-e820: [mem 0x00000000ffe00000-0x00000000ffffffff] reserved
+BIOS-e820: [mem 0x0000000100000000-0x000000027fffffff] usable
+NX (Execute Disable) protection: active
+APIC: Static calls initialized
+efi: EFI v2.7 by EDK II
+efi: SMBIOS=0x7f8f9000 ACPI=0x7fb7e000 ACPI 2.0=0x7fb7e014 MEMATTR=0x7e453018 RNG=0x7fb74018 
+random: crng init done
+efi: Remove mem114: MMIO range=[0xffe00000-0xffffffff] (2MB) from e820 map
+SMBIOS 2.8 present.
+DMI: QEMU Standard PC (Q35 + ICH9, 2009), BIOS edk2-20250812-21.fc42 08/12/2025
+DMI: Memory slots populated: 1/1
+tsc: Fast TSC calibration using PIT
+tsc: Detected 3192.653 MHz processor
+last_pfn = 0x280000 max_arch_pfn = 0x400000000
+MTRR map: 4 entries (2 fixed + 2 variable; max 18), built from 8 variable MTRRs
+x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+last_pfn = 0x7ff50 max_arch_pfn = 0x400000000
+Secure boot disabled
+ACPI: Early table checksum verification disabled
+ACPI: RSDP 0x000000007FB7E014 000024 (v02 BOCHS )
+ACPI: XSDT 0x000000007FB7D0E8 00004C (v01 BOCHS  BXPC     00000001      01000013)
+ACPI: FACP 0x000000007FB79000 0000F4 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DSDT 0x000000007FB7A000 0020ED (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACS 0x000000007FBDD000 000040
+ACPI: APIC 0x000000007FB78000 000080 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: HPET 0x000000007FB77000 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: MCFG 0x000000007FB76000 00003C (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: WAET 0x000000007FB75000 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: Reserving FACP table memory at [mem 0x7fb79000-0x7fb790f3]
+ACPI: Reserving DSDT table memory at [mem 0x7fb7a000-0x7fb7c0ec]
+ACPI: Reserving FACS table memory at [mem 0x7fbdd000-0x7fbdd03f]
+ACPI: Reserving APIC table memory at [mem 0x7fb78000-0x7fb7807f]
+ACPI: Reserving HPET table memory at [mem 0x7fb77000-0x7fb77037]
+ACPI: Reserving MCFG table memory at [mem 0x7fb76000-0x7fb7603b]
+ACPI: Reserving WAET table memory at [mem 0x7fb75000-0x7fb75027]
+Zone ranges:
+  DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+  DMA32    [mem 0x0000000001000000-0x00000000ffffffff]
+  Normal   [mem 0x0000000100000000-0x000000027fffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000001000-0x000000000009ffff]
+  node   0: [mem 0x0000000000100000-0x00000000007fffff]
+  node   0: [mem 0x0000000000808000-0x000000000080afff]
+  node   0: [mem 0x000000000080c000-0x0000000000811fff]
+  node   0: [mem 0x0000000000900000-0x000000007f8ecfff]
+  node   0: [mem 0x000000007fbff000-0x000000007ff01fff]
+  node   0: [mem 0x000000007ff08000-0x000000007ff4ffff]
+  node   0: [mem 0x0000000100000000-0x000000027fffffff]
+Initmem setup node 0 [mem 0x0000000000001000-0x000000027fffffff]
+On node 0, zone DMA: 1 pages in unavailable ranges
+On node 0, zone DMA: 96 pages in unavailable ranges
+On node 0, zone DMA: 8 pages in unavailable ranges
+On node 0, zone DMA: 1 pages in unavailable ranges
+On node 0, zone DMA: 238 pages in unavailable ranges
+On node 0, zone DMA32: 786 pages in unavailable ranges
+On node 0, zone DMA32: 6 pages in unavailable ranges
+On node 0, zone Normal: 176 pages in unavailable ranges
+ACPI: PM-Timer IO Port: 0x608
+ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+ACPI: Using ACPI (MADT) for SMP configuration information
+ACPI: HPET id: 0x8086a201 base: 0xfed00000
+TSC deadline timer available
+CPU topo: Max. logical packages:   1
+CPU topo: Max. logical dies:       1
+CPU topo: Max. dies per package:   1
+CPU topo: Max. threads per core:   1
+CPU topo: Num. cores per package:     2
+CPU topo: Num. threads per package:   2
+CPU topo: Allowing 2 present CPUs plus 0 hotplug CPUs
+[mem 0x80000000-0xdfffffff] available for PCI devices
+clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+setup_percpu: NR_CPUS:64 nr_cpumask_bits:2 nr_cpu_ids:2 nr_node_ids:1
+percpu: Embedded 38 pages/cpu s125080 r0 d30568 u1048576
+Kernel command line: BOOT_IMAGE=/bzImage root=PARTUUID=ad8587fa-f856-4de4-902a-6feb16ca4008 rootwait ro rootflags=noload comos.mode=recovery net.ifnames=0 biosdevname=0 console=tty0 console=ttyS0,115200n8
+Unknown kernel command line parameters "biosdevname=0", will be passed to user space.
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+Inode-cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+software IO TLB: area num 2.
+Built 1 zonelists, mobility grouping on.  Total pages: 2095840
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+Kernel/User page tables isolation: enabled
+Dynamic Preempt: none
+rcu: Preemptible hierarchical RCU implementation.
+rcu: 	RCU restricting CPUs from NR_CPUS=64 to nr_cpu_ids=2.
+rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+NR_IRQS: 4352, nr_irqs: 56, preallocated irqs: 16
+rcu: srcu_init: Setting srcu_struct sizes based on contention.
+Console: colour dummy device 80x25
+printk: legacy console [tty0] enabled
+printk: legacy console [ttyS0] enabled
+ACPI: Core revision 20250807
+clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+APIC: Switch to symmetric I/O mode setup
+..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x2e052dde36f, max_idle_ns: 440795363454 ns
+Calibrating delay loop (skipped), value calculated using timer frequency.. 6385.30 BogoMIPS (lpj=12770612)
+x86/cpu: User Mode Instruction Prevention (UMIP) activated
+Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+mitigations: Enabled attack vectors: user_kernel, user_user, SMT mitigations: auto
+Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+SRBDS: Unknown: Dependent on hypervisor status
+Spectre V2 : Mitigation: Retpolines
+ITS: Mitigation: Aligned branch/return thunks
+MDS: Mitigation: Clear CPU buffers
+Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT
+Spectre V2 : Enabling Restricted Speculation for firmware calls
+Spectre V2 : mitigation: Enabling conditional Indirect Branch Prediction Barrier
+active return thunk: its_return_thunk
+x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+x86/fpu: Enabled xstate features 0x7, context size is 832 bytes, using 'standard' format.
+Freeing SMP alternatives memory: 32K
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+Mountpoint-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+smpboot: CPU0: Intel(R) Core(TM) i5-3470 CPU @ 3.20GHz (family: 0x6, model: 0x3a, stepping: 0x9)
+Performance Events: IvyBridge events, full-width counters, Intel PMU driver.
+... version:                   2
+... bit width:                 48
+... generic counters:          8
+... generic bitmap:            00000000000000ff
+... fixed-purpose counters:    3
+... fixed-purpose bitmap:      0000000000000007
+... value mask:                0000ffffffffffff
+... max period:                00007fffffffffff
+... global_ctrl mask:          00000007000000ff
+signal: max sigframe size: 1360
+rcu: Hierarchical SRCU implementation.
+rcu: 	Max phase no-delay instances is 1000.
+smp: Bringing up secondary CPUs ...
+smpboot: x86: Booting SMP configuration:
+.... node  #0, CPUs:      #1
+smp: Brought up 1 node, 2 CPUs
+smpboot: Total of 2 processors activated (12770.61 BogoMIPS)
+Memory: 8146848K/8383360K available (10468K kernel code, 999K rwdata, 2580K rodata, 1796K init, 436K bss, 233252K reserved, 0K cma-reserved)
+devtmpfs: initialized
+ACPI: PM: Registering ACPI NVS region [mem 0x00800000-0x00807fff] (32768 bytes)
+ACPI: PM: Registering ACPI NVS region [mem 0x0080b000-0x0080bfff] (4096 bytes)
+ACPI: PM: Registering ACPI NVS region [mem 0x00812000-0x008fffff] (974848 bytes)
+ACPI: PM: Registering ACPI NVS region [mem 0x7fb7f000-0x7fbfefff] (524288 bytes)
+ACPI: PM: Registering ACPI NVS region [mem 0x7ff06000-0x7ff07fff] (8192 bytes)
+ACPI: PM: Registering ACPI NVS region [mem 0x7ff70000-0x7fffffff] (589824 bytes)
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+posixtimers hash table entries: 1024 (order: 2, 16384 bytes, linear)
+futex hash table entries: 512 (32768 bytes on 1 NUMA nodes, total 32 KiB, linear).
+NET: Registered PF_NETLINK/PF_ROUTE protocol family
+thermal_sys: Registered thermal governor 'step_wise'
+cpuidle: using governor ladder
+PCI: ECAM [mem 0xe0000000-0xefffffff] (base 0xe0000000) for domain 0000 [bus 00-ff]
+PCI: Using configuration type 1 for base access
+core: PMU erratum BJ122, BV98, HSD29 workaround disabled, HT off
+ACPI: Added _OSI(Module Device)
+ACPI: Added _OSI(Processor Device)
+ACPI: Added _OSI(Processor Aggregator Device)
+ACPI: 1 ACPI AML tables successfully acquired and loaded
+ACPI: Interpreter enabled
+ACPI: PM: (supports S0 S3 S5)
+ACPI: Using IOAPIC for interrupt routing
+PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+PCI: Ignoring E820 reservations for host bridge windows
+ACPI: Enabled 2 GPEs in block 00 to 3F
+ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+acpi PNP0A08:00: _OSC: OS supports [ExtendedConfig ASPM ClockPM Segments HPX-Type3]
+acpi PNP0A08:00: PCIe port services disabled; not requesting _OSC control
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: root bus resource [mem 0x80000000-0xdfffffff window]
+pci_bus 0000:00: root bus resource [mem 0xf0000000-0xfebfffff window]
+pci_bus 0000:00: root bus resource [mem 0x800000000-0xfffffffff window]
+pci_bus 0000:00: root bus resource [bus 00-ff]
+pci 0000:00:00.0: [8086:29c0] type 00 class 0x060000 conventional PCI endpoint
+pci 0000:00:01.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+pci 0000:00:01.0: BAR 0 [io  0x6000-0x607f]
+pci 0000:00:01.0: BAR 1 [mem 0x80001000-0x80001fff]
+pci 0000:00:01.0: BAR 4 [mem 0x800000000-0x800003fff 64bit pref]
+pci 0000:00:1f.0: [8086:2918] type 00 class 0x060100 conventional PCI endpoint
+pci 0000:00:1f.0: quirk: [io  0x0600-0x067f] claimed by ICH6 ACPI/GPIO/TCO
+pci 0000:00:1f.2: [8086:2922] type 00 class 0x010601 conventional PCI endpoint
+pci 0000:00:1f.2: BAR 4 [io  0x60c0-0x60df]
+pci 0000:00:1f.2: BAR 5 [mem 0x80000000-0x80000fff]
+pci 0000:00:1f.3: [8086:2930] type 00 class 0x0c0500 conventional PCI endpoint
+pci 0000:00:1f.3: BAR 4 [io  0x6080-0x60bf]
+ACPI: PCI: Interrupt link LNKA configured for IRQ 10
+ACPI: PCI: Interrupt link LNKB configured for IRQ 10
+ACPI: PCI: Interrupt link LNKC configured for IRQ 11
+ACPI: PCI: Interrupt link LNKD configured for IRQ 11
+ACPI: PCI: Interrupt link LNKE configured for IRQ 10
+ACPI: PCI: Interrupt link LNKF configured for IRQ 10
+ACPI: PCI: Interrupt link LNKG configured for IRQ 11
+ACPI: PCI: Interrupt link LNKH configured for IRQ 11
+ACPI: PCI: Interrupt link GSIA configured for IRQ 16
+ACPI: PCI: Interrupt link GSIB configured for IRQ 17
+ACPI: PCI: Interrupt link GSIC configured for IRQ 18
+ACPI: PCI: Interrupt link GSID configured for IRQ 19
+ACPI: PCI: Interrupt link GSIE configured for IRQ 20
+ACPI: PCI: Interrupt link GSIF configured for IRQ 21
+ACPI: PCI: Interrupt link GSIG configured for IRQ 22
+ACPI: PCI: Interrupt link GSIH configured for IRQ 23
+iommu: Default domain type: Translated
+iommu: DMA domain TLB invalidation policy: lazy mode
+SCSI subsystem initialized
+ACPI: bus type USB registered
+usbcore: registered new interface driver usbfs
+usbcore: registered new interface driver hub
+usbcore: registered new device driver usb
+pps_core: LinuxPPS API ver. 1 registered
+pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+PTP clock support registered
+efivars: Registered efivars operations
+PCI: Using ACPI for IRQ routing
+vgaarb: loaded
+clocksource: Switched to clocksource tsc-early
+pnp: PnP ACPI init
+system 00:05: [mem 0xe0000000-0xefffffff window] has been reserved
+pnp: PnP ACPI: found 6 devices
+clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+NET: Registered PF_INET protocol family
+IP idents hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+tcp_listen_portaddr_hash hash table entries: 4096 (order: 4, 65536 bytes, linear)
+Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+TCP established hash table entries: 65536 (order: 7, 524288 bytes, linear)
+TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+TCP: Hash tables configured (established 65536 bind 65536)
+UDP hash table entries: 4096 (order: 6, 262144 bytes, linear)
+UDP-Lite hash table entries: 4096 (order: 6, 262144 bytes, linear)
+NET: Registered PF_UNIX/PF_LOCAL protocol family
+pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]
+pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: resource 7 [mem 0x80000000-0xdfffffff window]
+pci_bus 0000:00: resource 8 [mem 0xf0000000-0xfebfffff window]
+pci_bus 0000:00: resource 9 [mem 0x800000000-0xfffffffff window]
+PCI: CLS 0 bytes, default 64
+PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+software IO TLB: mapped [mem 0x0000000077f1d000-0x000000007bf1d000] (64MB)
+RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+workingset: timestamp_bits=46 max_order=21 bucket_order=0
+Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+io scheduler mq-deadline registered
+io scheduler kyber registered
+input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0
+ACPI: button: Power Button [PWRF]
+ACPI: \_SB_.GSIF: Enabled at IRQ 21
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+00:03: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+virtio_blk virtio0: 2/0/0 default/read/poll queues
+virtio_blk virtio0: [vda] 30218842 512-byte logical blocks (15.5 GB/14.4 GiB)
+ vda: vda1 vda2 vda3
+ACPI: \_SB_.GSIA: Enabled at IRQ 16
+ahci 0000:00:1f.2: AHCI vers 0001.0000, 32 command slots, 1.5 Gbps, SATA mode
+ahci 0000:00:1f.2: 6/6 ports implemented (port mask 0x3f)
+ahci 0000:00:1f.2: flags: 64bit ncq only 
+scsi host0: ahci
+scsi host1: ahci
+scsi host2: ahci
+scsi host3: ahci
+scsi host4: ahci
+scsi host5: ahci
+ata1: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000100 irq 16 lpm-pol 1
+ata2: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000180 irq 16 lpm-pol 1
+ata3: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000200 irq 16 lpm-pol 1
+ata4: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000280 irq 16 lpm-pol 1
+ata5: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000300 irq 16 lpm-pol 1
+ata6: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000380 irq 16 lpm-pol 1
+e1000: Intel(R) PRO/1000 Network Driver
+e1000: Copyright (c) 1999-2006 Intel Corporation.
+e1000e: Intel(R) PRO/1000 Network Driver
+e1000e: Copyright(c) 1999 - 2015 Intel Corporation.
+igb: Intel(R) Gigabit Ethernet Network Driver
+igb: Copyright (c) 2007-2014 Intel Corporation.
+Intel(R) 2.5G Ethernet Linux Driver
+Copyright(c) 2018 Intel Corporation.
+usbcore: registered new interface driver usb-storage
+i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+serio: i8042 KBD port at 0x60,0x64 irq 1
+serio: i8042 AUX port at 0x60,0x64 irq 12
+intel_pstate: CPU model not supported
+usbcore: registered new interface driver usbhid
+usbhid: USB HID core driver
+NET: Registered PF_INET6 protocol family
+input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+Segment Routing with IPv6
+In-situ OAM (IOAM) with IPv6
+sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+NET: Registered PF_PACKET protocol family
+IPI shorthand broadcast: enabled
+sched_clock: Marking stable (660924205, 195681949)->(881062503, -24456349)
+check access for rdinit=/init failed: -2, ignoring
+ata1: SATA link up 1.5 Gbps (SStatus 113 SControl 300)
+ata3: SATA link down (SStatus 0 SControl 300)
+ata1.00: ATA-7: WDC WD10EURX-63UY4Y0, 2.5+, max UDMA/100
+ata1.00: 1953525168 sectors, multi 16: LBA48 NCQ (depth 32)
+ata1.00: applying bridge limits
+ata5: SATA link down (SStatus 0 SControl 300)
+ata1.00: configured for UDMA/100
+scsi 0:0:0:0: Direct-Access     ATA      WDC WD10EURX-63U 2.5+ PQ: 0 ANSI: 5
+ata2: SATA link down (SStatus 0 SControl 300)
+sd 0:0:0:0: [sda] 1953525168 512-byte logical blocks: (1.00 TB/932 GiB)
+sd 0:0:0:0: [sda] Write Protect is off
+ata6: SATA link down (SStatus 0 SControl 300)
+sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+ata4: SATA link down (SStatus 0 SControl 300)
+sd 0:0:0:0: [sda] Preferred minimum I/O size 512 bytes
+sd 0:0:0:0: [sda] Attached SCSI disk
+input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+EXT4-fs: Mount option(s) incompatible with ext2
+EXT4-fs (vda2): orphan cleanup on readonly fs
+EXT4-fs (vda2): mounted filesystem 1d4ab986-5656-4b0a-9f4b-f644669950b1 ro without journal. Quota mode: disabled.
+VFS: Mounted root (ext4 filesystem) readonly on device 254:2.
+devtmpfs: mounted
+Freeing unused kernel image (initmem) memory: 1796K
+Write protecting the kernel read-only data: 16384k
+Freeing unused kernel image (text/rodata gap) memory: 1816K
+Freeing unused kernel image (rodata/data gap) memory: 1516K
+Run /sbin/init as init process
+Saving 256 bits of creditable seed for next boot
+Starting syslogd: OK
+Starting klogd: OK
+Running sysctl: OK
+tsc: Refined TSC clocksource calibration: 3192.741 MHz
+clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x2e058099699, max_idle_ns: 440795202126 ns
+clocksource: Switched to clocksource tsc
+Starting network: OK
+Starting crond: OK
+EXT4-fs (vda3): orphan cleanup on readonly fs
+EXT4-fs (vda3): mounted filesystem 1153e34f-bd04-490e-add4-776650c93a41 ro without journal. Quota mode: disabled.
+COMOS_OFFLINE_BUNDLE_VERIFIED; extraction is in RAM; no destination writes
+Traceback (most recent call last):
+  File [35m"/run/comos-offline/installer/scripts/comos-s-install.py"[0m, line [35m16[0m, in [35m<module>[0m
+    from installation import create_file, verify_file, preflight_disk, install_disk
+  File [35m"/run/comos-offline/installer/foundation/python/installation.py"[0m, line [35m20[0m, in [35m<module>[0m
+    import zlib
+[1;35mModuleNotFoundError[0m: [35mNo module named 'zlib'[0m
+COMOS_OFFLINE_READY; preflight_exit=1; physical installation requires explicit authorization
+
+COMOS_BOOT_STATUS_BEGIN
+=== /etc/os-release ===
+NAME="SIS-COMOS"
+ID=sis-comos
+VERSION="COMOS-S-EXP02 development candidate"
+PRETTY_NAME="SIS-COMOS Server EXP02 development (candidate)"
+=== uptime ===
+39.78 33.04
+=== server (recorded startup and DHCP state) ===
+{"last_service": null, "lease": {"state": "NO_LEASE"}, "network": "disabled", "processes": {"dhcp": {"state": "not-recorded"}, "ssh": {"state": "not-recorded"}}, "ssh": "disabled", "state": "RECOVERY"}
+=== network (observed) ===
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+=== resolver ===
+UNAVAILABLE
+=== filesystem capacity ===
+Filesystem                Size      Used Available Use% Mounted on
+/dev/root                 1.4G    723.7M    661.1M  52% /
+devtmpfs                  3.9G         0      3.9G   0% /dev
+tmpfs                    64.0M         0     64.0M   0% /dev/shm
+tmpfs                    64.0M         0     64.0M   0% /tmp
+tmpfs                    32.0M     32.0K     32.0M   0% /run
+tmpfs                     4.0M      4.0K      4.0M   0% /var/lib
+tmpfs                    16.0M     40.0K     16.0M   0% /var/log
+/dev/vda3               973.4M    555.9M    401.5M  58% /mnt/comos-install-bundle
+tmpfs                     4.8G      4.5G    272.0M  94% /run/comos-offline
+=== development tools (presence only) ===
+/usr/bin/git
+/usr/bin/cc
+/usr/bin/gcc
+/usr/bin/c++
+/usr/bin/g++
+/usr/bin/make
+/usr/bin/cmake
+/usr/bin/python3
+/usr/bin/curl
+=== mounts (/ and /data) ===
+/dev/root / ext4 ro,relatime,norecovery
+=== /run/comos/storage.state ===
+SCHEMA=comos.storage.state.v1
+STATE=UNAVAILABLE
+CAUSE=recovery
+=== /run/comos/identity.state ===
+STATE=UNAVAILABLE
+CAUSE=state-file-missing
+=== /run/comos/devarea.state ===
+SCHEMA=comos.devarea.state.v1
+STATE=UNAVAILABLE
+CAUSE=recovery
+COMOS_BOOT_STATUS_END
+
+Welcome to Buildroot
+comos-s-169 login: 

@@ -17,7 +17,7 @@ import struct
 import subprocess
 import time
 import uuid
-import zlib
+import binascii
 
 SECTOR = 512
 ENTRY_COUNT = 128
@@ -73,13 +73,13 @@ def gpt_records(plan):
         name = part['name'].encode('utf-16-le').ljust(72, b'\0')
         table[index*ENTRY_SIZE:(index+1)*ENTRY_SIZE] = struct.pack('<16s16sQQQ72s',
             uuid.UUID(TYPES[part['name']]).bytes_le, uuid.UUID(part['partuuid']).bytes_le, first, last, 0, name)
-    table_crc = zlib.crc32(table)
+    table_crc = binascii.crc32(table)
     disk_guid = uuid.uuid5(uuid.NAMESPACE_OID, json.dumps(plan, sort_keys=True)).bytes_le
     def header(current, backup, table_lba):
         values = (b'EFI PART', 0x10000, 92, 0, 0, current, backup, 34, sectors-34,
                   disk_guid, table_lba, ENTRY_COUNT, ENTRY_SIZE, table_crc)
         data = bytearray(struct.pack('<8sIIIIQQQQ16sQIII', *values))
-        struct.pack_into('<I', data, 16, zlib.crc32(data))
+        struct.pack_into('<I', data, 16, binascii.crc32(data))
         return bytes(data).ljust(SECTOR, b'\0')
     mbr = bytearray(SECTOR)
     mbr[446:462] = struct.pack('<B3sB3sII', 0, b'\x00\x02\x00', 0xee, b'\xff\xff\xff', 1, min(sectors-1, 0xffffffff))
