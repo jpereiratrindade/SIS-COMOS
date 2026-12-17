@@ -1,0 +1,18 @@
+{
+  "schema": "comos.pkg.repo.bundle.v1",
+  "signer": "comos-official-exp01",
+  "public_key_sha256": "4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5",
+  "files": {
+    "python/elf_closure.py": "daaa97978d3d37b9fb79272d7c6e3fdb047e5d1d11ce67dd7940b66ddb8ab6cd",
+    "python/pkg_manager.py": "9a42ea7f0c997182b78ec8f3e1e522d9a195196873249900e9c71731281a7bc1",
+    "python/pkg_repo.py": "847764d226870b0a8c196974808d179df83c7c23c5fc9f70e452a9ac023bda80",
+    "python/server_runtime.py": "70314e942745de0efb427379c87d3af5e3b6c88baf8b59f0a27feb32968ec8fc",
+    "repo/comos-cdk-core-0.1.0.comos-pkg.tar": "21725c1933165a5332207f0f5e079e7c4971b330715010c46ccc3347a540942f",
+    "repo/index.json": "ae8a15332a275574ebfab6ed04fef9fefd7ed9250814461e560082d884b53f5b",
+    "repo/nano-8.3.1-fc42.comos-pkg.tar": "4f34a4041fe8dce78bd72f00af2f57981aba830f54bbd557d0df46cf526eba86",
+    "repo/trust/comos-official-exp01.pub.pem": "4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5",
+    "tools/comos-pkg": "1daa1be8198565e70d2b8717ba1d230a428c2a514b6cf7f9527f00e87185f6c1",
+    "tools/comos-pkg-repo": "3cfb07e424bbfb45e0c9d2c434a08b138c94e2ceec981afd985d5f9a83badbf6",
+    "tools/comos-pkg-repo-live.py": "928eca35f20b21fa1e941ea6b6b3f0205d0ccdd56849a180d8b488acbaab7d21"
+  }
+}

@@ -1,0 +1,139 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+
+DAEMON="/usr/sbin/chronyd"
+PIDFILE="/run/chrony/chronyd.pid"
+CONF="/etc/chrony.conf"
+RUN_DIR="/run/chrony"
+RUN_CONF="$RUN_DIR/chrony.conf"
+STORAGE_STATE="/run/comos/storage.state"
+DATA_CHRONY_DIR="/data/state/chrony"
+CHRONY_ARGS=""
+
+[ -r /etc/default/chronyd ] && . /etc/default/chronyd
+
+is_recovery() {
+    [ -r /proc/cmdline ] || return 1
+    for word in $(cat /proc/cmdline); do
+        if [ "$word" = "comos.mode=recovery" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+storage_ready() {
+    [ -r "$STORAGE_STATE" ] && grep -qx 'STATE=READY' "$STORAGE_STATE" && mountpoint -q /data
+}
+
+prepare_config() {
+    mkdir -p -m 0750 "$RUN_DIR"
+    chown 0:0 "$RUN_DIR"
+    if storage_ready; then
+        if [ -L /data/state ] || [ ! -d /data/state ] || [ -L "$DATA_CHRONY_DIR" ]; then
+            echo "Refusing unsafe /data/state or $DATA_CHRONY_DIR" >&2
+            return 1
+        fi
+        if [ ! -e "$DATA_CHRONY_DIR" ]; then
+            mkdir -m 0750 "$DATA_CHRONY_DIR"
+            chown 0:0 "$DATA_CHRONY_DIR"
+        fi
+        [ -d "$DATA_CHRONY_DIR" ] && [ ! -L "$DATA_CHRONY_DIR" ]
+        printf '%s\n' "$CONF"
+        return 0
+    fi
+
+    if [ -r "$CONF" ]; then
+        sed 's#^driftfile .*#driftfile /run/chrony/drift#' "$CONF" > "$RUN_CONF"
+    else
+        cat > "$RUN_CONF" <<'EOF'
+pool pool.ntp.org iburst
+pool time.cloudflare.com iburst
+makestep 1.0 -1
+driftfile /run/chrony/drift
+pidfile /run/chrony/chronyd.pid
+rtcsync
+user root
+bindcmdaddress 127.0.0.1
+EOF
+    fi
+    chmod 0644 "$RUN_CONF"
+    printf '%s\n' "$RUN_CONF"
+}
+
+start() {
+    if is_recovery; then
+        exit 0
+    fi
+    [ -x "$DAEMON" ] || { echo "Missing $DAEMON" >&2; exit 1; }
+    active_conf=$(prepare_config)
+    printf 'Starting chronyd: '
+    # shellcheck disable=SC2086
+    if start-stop-daemon --start --quiet --oknodo --pidfile "$PIDFILE" \
+        --exec "$DAEMON" -- -f "$active_conf" $CHRONY_ARGS; then
+        echo "OK"
+    else
+        echo "FAIL"
+        return 1
+    fi
+}
+
+stop() {
+    printf 'Stopping chronyd: '
+    rc=0
+    start-stop-daemon --stop --quiet --oknodo --pidfile "$PIDFILE" --exec "$DAEMON" || rc=$?
+    tries=0
+    while [ -f "$PIDFILE" ] && [ "$tries" -lt 20 ]; do
+        sleep 0.1 2>/dev/null || sleep 1
+        tries=$((tries + 1))
+    done
+    if [ -f "$PIDFILE" ]; then
+        pid=$(cat "$PIDFILE" 2>/dev/null || printf '')
+        if [ -z "$pid" ] || [ ! -d "/proc/$pid" ]; then
+            rm -f "$PIDFILE"
+        fi
+    fi
+    if [ "$rc" -eq 0 ]; then
+        echo "OK"
+    else
+        echo "FAIL"
+    fi
+    return "$rc"
+}
+
+status() {
+    if is_recovery; then
+        echo "chronyd: disabled (recovery)"
+        return 0
+    fi
+    if [ -f "$PIDFILE" ]; then
+        pid=$(cat "$PIDFILE" 2>/dev/null || printf '')
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            echo "chronyd: running (pid $pid)"
+            return 0
+        fi
+    fi
+    echo "chronyd: stopped"
+    return 1
+}
+
+case "${1:-}" in
+start)
+    start
+    ;;
+stop)
+    stop
+    ;;
+restart|reload)
+    stop || :
+    start
+    ;;
+status)
+    status
+    ;;
+*)
+    echo "Usage: $0 {start|stop|restart|status}" >&2
+    exit 2
+    ;;
+esac

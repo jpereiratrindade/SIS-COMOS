@@ -5,14 +5,33 @@ import hashlib
 import io
 import json
 import os
+import pwd
 import re
 import secrets
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
+import tempfile
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
+
+try:
+    import ssl as _ssl
+except ImportError:
+    _ssl = None
+
+try:
+    import elf_closure
+except ImportError:
+    _self_dir = str(Path(__file__).resolve().parent)
+    if _self_dir not in sys.path:
+        sys.path.insert(0, _self_dir)
+    import elf_closure
 
 MANIFEST_SCHEMA = 'comos.pkg.manifest.v1'
 GENERATION_SCHEMA = 'comos.pkg.generation.v1'
@@ -23,6 +42,7 @@ DEFAULT_ROLE = 'workstation'
 
 MANIFEST_LIMIT = 64 * 1024
 PAYLOAD_LIMIT = 512 * 1024 * 1024
+INDEX_LIMIT = 4 * 1024 * 1024
 MAX_FILES = 128
 MAX_GENERATIONS = 128
 ED25519_DER_PREFIX = bytes.fromhex('302a300506032b6570032100')
@@ -33,6 +53,7 @@ RE_VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+(?:[+-][A-Za-z0-9._-]+)?$')
 RE_TOKEN = re.compile(r'^[A-Za-z0-9._-]{1,64}$')
 RE_SHA256 = re.compile(r'^[0-9a-f]{64}$')
 RE_STORE_ID = re.compile(r'^[a-z0-9][a-z0-9._-]{0,127}$')
+RE_PKG_ARCHIVE = re.compile(r'^[a-z0-9][a-z0-9._+-]*\.comos-pkg\.tar$')
 EXPORT_PREFIXES = ('bin/', 'lib/', 'share/', 'include/')
 CATEGORIES = ('cdk', 'tool', 'kernel-sis', 'app', 'runtime', 'intelligence', 'model', 'dataset')
 MANIFEST_FIELDS = {
@@ -51,6 +72,11 @@ def default_pkg_root() -> Path:
             raise ValueError('COMOS_PKG_ROOT must be an absolute path')
         return p
     dev_mount = Path('/opt/comos-dev')
+    username = pwd.getpwuid(os.getuid()).pw_name
+    personal = dev_mount / 'users' / username / 'packages'
+    if (os.path.ismount(dev_mount) and not personal.is_symlink() and personal.is_dir()
+            and os.access(personal, os.W_OK | os.X_OK)):
+        return personal / 'user-store'
     packages = dev_mount / 'packages'
     if (os.path.ismount(dev_mount) and packages.is_dir() and not packages.is_symlink()
             and os.access(packages, os.W_OK | os.X_OK)):
@@ -349,7 +375,23 @@ def init_store(pkg_root: Path, pub_key: Path, signer_id: str, abi: str = DEFAULT
     return {'initialized': True, 'pkg_root': str(pkg_root), 'signer': signer_id, 'abi': abi}
 
 
-def pack_package(manifest_meta: dict, src_dir: Path, priv_key: Path, out_tar: Path) -> dict:
+def _writable_tmp_base(preferred: Path | None = None) -> Path | None:
+    candidates: list[Path] = []
+    if preferred is not None:
+        candidates.append(preferred)
+    try:
+        candidates.append(default_pkg_root())
+    except ValueError:
+        pass
+    for c in candidates:
+        if c.is_dir() and not os.path.islink(c) and os.access(c, os.W_OK | os.X_OK):
+            return c
+    return None
+
+
+def pack_package(manifest_meta: dict, src_dir: Path, priv_key: Path, out_tar: Path, *,
+                 rootfs: Path | str | None = None, libc_path: Path | str | None = None,
+                 admit: bool = True) -> dict:
     src_dir = Path(src_dir)
     priv_key = Path(priv_key)
     out_tar = Path(out_tar)
@@ -388,6 +430,9 @@ def pack_package(manifest_meta: dict, src_dir: Path, priv_key: Path, out_tar: Pa
             if not _is_safe_rel(rel):
                 raise ValueError(f'unsafe relative file path: {rel}')
             entries.append(('file', rel, p))
+
+    if admit:
+        elf_closure.admit_payload(canon_src, rootfs=rootfs, libc_path=libc_path)
 
     with tarfile.open(fileobj=payload_buf, mode='w:gz', format=tarfile.USTAR_FORMAT) as tf:
         for kind, rel, p in entries:
@@ -478,7 +523,9 @@ def _open_gzip_tar(payload_raw: bytes) -> tarfile.TarFile:
 
 
 def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
-                   expect_arch=DEFAULT_ARCH, expect_role=DEFAULT_ROLE) -> tuple[dict, bytes, bytes, bytes]:
+                   expect_arch=DEFAULT_ARCH, expect_role=DEFAULT_ROLE, *,
+                   rootfs: Path | str | None = None, libc_path: Path | str | None = None,
+                   admit: bool = True) -> tuple[dict, bytes, bytes, bytes]:
     pkg_tar = Path(pkg_tar)
     trust_dir = Path(trust_dir)
     if not pkg_tar.is_file() or os.path.islink(pkg_tar):
@@ -505,7 +552,7 @@ def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
     validate_manifest_dict(manifest, expect_abi=expect_abi, expect_arch=expect_arch, expect_role=expect_role)
 
     pub_key = trust_dir / f"{manifest['signer']}.pub.pem"
-    tmp_base = trust_dir.parent if trust_dir.parent.is_dir() and os.access(trust_dir.parent, os.W_OK) else Path('/tmp')
+    tmp_base = _writable_tmp_base(trust_dir.parent) or Path('/tmp')
     m_tmp = tmp_base / f'.rust-{secrets.token_hex(6)}.json'
     try:
         _atomic_write_bytes(m_tmp, blobs['manifest.json'], mode=0o600)
@@ -523,6 +570,7 @@ def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
 
     expected_files = {f['path']: f for f in manifest['files']}
     seen_payload_files = set()
+    elf_members: list[tuple[str, bytes]] = []
     with _open_gzip_tar(payload_raw) as ptf:
         for m in ptf.getmembers():
             if m.issym() or m.islnk() or m.ischr() or m.isblk() or m.isfifo():
@@ -542,11 +590,23 @@ def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
                     content = src_f.read(spec['size'] + 1)
                 if len(content) != spec['size'] or hashlib.sha256(content).hexdigest() != spec['sha256']:
                     raise ValueError(f'payload file digest/size mismatch: {m.name}')
+                if admit and content[:4] == b'\x7fELF':
+                    elf_members.append((m.name, content))
             elif not m.isdir():
                 raise ValueError(f'unsupported payload member type: {m.name}')
 
     if seen_payload_files != set(expected_files):
         raise ValueError('payload missing files declared in manifest')
+
+    if admit and elf_members:
+        stage_dir_base = _writable_tmp_base(trust_dir.parent)
+        with tempfile.TemporaryDirectory(prefix='.comos-admit-', dir=stage_dir_base) as tmp_stage:
+            stage_root = Path(tmp_stage)
+            for rel_name, content in elf_members:
+                dest = stage_root / rel_name
+                dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                dest.write_bytes(content)
+            elf_closure.admit_payload(stage_root, rootfs=rootfs, libc_path=libc_path)
 
     return manifest, blobs['manifest.json'], blobs['manifest.sig'], payload_raw
 
@@ -554,7 +614,8 @@ def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
 class PkgStore:
     """Transactional package store and atomic generation switcher."""
 
-    def __init__(self, pkg_root=None, trust_dir=None, abi=None, arch=DEFAULT_ARCH, role=DEFAULT_ROLE):
+    def __init__(self, pkg_root=None, trust_dir=None, abi=None, arch=DEFAULT_ARCH, role=DEFAULT_ROLE,
+                 rootfs=None, libc_path=None, admit=True):
         self.root = Path(pkg_root or default_pkg_root())
         self.trust_dir = Path(trust_dir or default_trust_dir(self.root))
         abi_file = self.root / 'abi'
@@ -566,6 +627,9 @@ class PkgStore:
             self.abi = DEFAULT_ABI
         self.arch = arch
         self.role = role
+        self.rootfs = rootfs
+        self.libc_path = libc_path
+        self.admit = admit
         self.store_dir = self.root / 'store'
         self.gen_dir = self.root / 'generations'
         self.current_link = self.root / 'current'
@@ -725,15 +789,23 @@ class PkgStore:
             shutil.rmtree(stage_dir, ignore_errors=True)
             raise
 
-    def install(self, pkg_tar: Path, activate: bool = False) -> dict:
+    def install(self, pkg_tar: Path, activate: bool = False, *,
+                rootfs: Path | str | None = None, libc_path: Path | str | None = None,
+                admit: bool | None = None) -> dict:
         lock_fd = self._lock()
         try:
+            use_rootfs = self.rootfs if rootfs is None else rootfs
+            use_libc = self.libc_path if libc_path is None else libc_path
+            use_admit = self.admit if admit is None else admit
             manifest, man_raw, sig_raw, payload_raw = verify_package(
                 Path(pkg_tar),
                 self.trust_dir,
                 expect_abi=self.abi,
                 expect_arch=self.arch,
                 expect_role=self.role,
+                rootfs=use_rootfs,
+                libc_path=use_libc,
+                admit=use_admit,
             )
             man_sha = hashlib.sha256(man_raw).hexdigest()
             store_id = f"{manifest['name']}-{manifest['version']}-{manifest['payload_sha256'][:12]}"
@@ -887,6 +959,38 @@ class PkgStore:
             })
         return rows
 
+    def install_remote(self, repo_url: str, name: str, *, version: str | None = None,
+                       activate: bool = False, rootfs: Path | str | None = None,
+                       libc_path: Path | str | None = None, admit: bool | None = None) -> dict:
+        self._require_unprivileged()
+        _require_executable_store(self.root)
+        self._ensure_dirs()
+        base_url = _validate_repo_url(repo_url)
+        index = fetch_repo_index(base_url)
+        entry = _select_repo_package(
+            index,
+            name,
+            version=version,
+            expect_abi=self.abi,
+            expect_arch=self.arch,
+            expect_role=self.role,
+        )
+        staged_tar = _download_archive_verified(base_url, entry, self.root)
+        try:
+            res = self.install(
+                staged_tar,
+                activate=activate,
+                rootfs=rootfs,
+                libc_path=libc_path,
+                admit=admit,
+            )
+            res['repo_url'] = base_url
+            res['file'] = entry['file']
+            res['archive_sha256'] = entry['archive_sha256']
+            return res
+        finally:
+            staged_tar.unlink(missing_ok=True)
+
     def status(self) -> dict:
         cur = self._current_generation_num()
         active_pkgs = self._read_generation(cur)['packages'] if cur is not None else []
@@ -904,8 +1008,18 @@ class PkgStore:
         }
 
 
+def _sha256_file_stream(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def build_repo_index(repo_dir: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
-                     expect_arch=DEFAULT_ARCH, expect_role=DEFAULT_ROLE) -> dict:
+                     expect_arch=DEFAULT_ARCH, expect_role=DEFAULT_ROLE, *,
+                     rootfs: Path | str | None = None, libc_path: Path | str | None = None,
+                     admit: bool = True) -> dict:
     repo_dir = Path(repo_dir)
     trust_dir = Path(trust_dir)
     if not repo_dir.is_dir():
@@ -920,10 +1034,13 @@ def build_repo_index(repo_dir: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
             expect_abi=expect_abi,
             expect_arch=expect_arch,
             expect_role=expect_role,
+            rootfs=rootfs,
+            libc_path=libc_path,
+            admit=admit,
         )
         packages.append({
             'file': item.name,
-            'archive_sha256': hashlib.sha256(item.read_bytes()).hexdigest(),
+            'archive_sha256': _sha256_file_stream(item),
             'manifest': manifest,
         })
     index = {
@@ -933,3 +1050,244 @@ def build_repo_index(repo_dir: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
     }
     _atomic_write_bytes(repo_dir / 'index.json', (json.dumps(index, indent=2) + '\n').encode('utf-8'), mode=0o644)
     return index
+
+
+def _validate_repo_url(repo_url: str) -> str:
+    if not isinstance(repo_url, str) or not repo_url.strip():
+        raise ValueError('repository URL required')
+    parsed = urllib.parse.urlsplit(repo_url.strip())
+    if parsed.scheme not in ('http', 'https'):
+        raise ValueError(f'unsupported repository URL scheme: {parsed.scheme!r} (only http/https allowed)')
+    if parsed.scheme == 'https' and _ssl is None:
+        raise ValueError('https repository URLs require Python ssl module')
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError('credentials in repository URL forbidden')
+    if not parsed.hostname:
+        raise ValueError('repository URL missing hostname')
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f'invalid repository URL port: {exc}') from exc
+    if port is not None and not (1 <= port <= 65535):
+        raise ValueError('repository URL port out of range')
+    if parsed.query or parsed.fragment:
+        raise ValueError('query/fragment forbidden in base repository URL')
+    return repo_url.strip().rstrip('/')
+
+
+def _version_sort_key(ver: str) -> tuple:
+    if '+' in ver or '-' in ver:
+        idx = min((ver.find(ch) for ch in ('+', '-') if ch in ver))
+        core, suffix = ver[:idx], ver[idx:]
+        has_suffix = 0
+    else:
+        core, suffix = ver, ''
+        has_suffix = 1
+    nums = tuple(int(p) for p in core.split('.'))
+    return (nums, has_suffix, suffix)
+
+
+def fetch_repo_index(repo_url: str, *, timeout: int = 30) -> dict:
+    base = _validate_repo_url(repo_url)
+    url = f'{base}/index.json'
+    req = urllib.request.Request(url, headers={'Accept': 'application/json', 'User-Agent': 'comos-pkg/1'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if getattr(resp, 'status', 200) != 200:
+                raise ValueError(f'unexpected HTTP status {resp.status} for {url}')
+            raw = resp.read(INDEX_LIMIT + 1)
+    except urllib.error.HTTPError as exc:
+        raise ValueError(f'HTTP error {exc.code} fetching {url}') from exc
+    except urllib.error.URLError as exc:
+        raise ValueError(f'Failed to reach repository {url}: {exc.reason}') from exc
+    if len(raw) > INDEX_LIMIT:
+        raise ValueError('remote index.json exceeds 4 MiB limit')
+    obj = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_pairs)
+    if not isinstance(obj, dict) or obj.get('schema') != INDEX_SCHEMA:
+        raise ValueError('unsupported remote repository index schema')
+    if type(obj.get('created_unix')) is not int or not isinstance(obj.get('packages'), list):
+        raise ValueError('malformed remote repository index')
+    for entry in obj['packages']:
+        if not isinstance(entry, dict):
+            raise ValueError('malformed package entry in remote index')
+        fname = entry.get('file')
+        asha = entry.get('archive_sha256')
+        man = entry.get('manifest')
+        if not isinstance(fname, str) or not RE_PKG_ARCHIVE.fullmatch(fname):
+            raise ValueError(f'invalid archive filename in remote index: {fname!r}')
+        if not isinstance(asha, str) or not RE_SHA256.fullmatch(asha):
+            raise ValueError(f'invalid archive_sha256 in remote index for {fname}')
+        validate_manifest_dict(man)
+    return obj
+
+
+def repo_list(repo_url: str, *, expect_abi=DEFAULT_ABI, expect_arch=DEFAULT_ARCH,
+              expect_role=DEFAULT_ROLE) -> dict:
+    base = _validate_repo_url(repo_url)
+    index = fetch_repo_index(base)
+    rows = []
+    for entry in index['packages']:
+        m = entry['manifest']
+        compat = (
+            m['abi'] == expect_abi
+            and (m['arch'] == 'noarch' or m['arch'] == expect_arch)
+            and (m['role'] == 'shared' or m['role'] == expect_role)
+        )
+        rows.append({
+            'name': m['name'],
+            'version': m['version'],
+            'arch': m['arch'],
+            'abi': m['abi'],
+            'role': m['role'],
+            'category': m['category'],
+            'signer': m['signer'],
+            'file': entry['file'],
+            'archive_sha256': entry['archive_sha256'],
+            'payload_bytes': m['payload_bytes'],
+            'compatible': compat,
+        })
+    return {
+        'schema': 'comos.pkg.repo.list.v1',
+        'repo_url': base,
+        'created_unix': index['created_unix'],
+        'packages': rows,
+    }
+
+
+def _select_repo_package(index: dict, name: str, *, version: str | None = None,
+                         expect_abi=DEFAULT_ABI, expect_arch=DEFAULT_ARCH,
+                         expect_role=DEFAULT_ROLE) -> dict:
+    if not RE_NAME.fullmatch(name):
+        raise ValueError(f'invalid package name: {name}')
+    if version is not None and not RE_VERSION.fullmatch(version):
+        raise ValueError(f'invalid package version: {version}')
+    named = [e for e in index['packages'] if e['manifest']['name'] == name]
+    if not named:
+        raise ValueError(f'package {name!r} not found in repository index')
+    if version is not None:
+        named = [e for e in named if e['manifest']['version'] == version]
+        if not named:
+            raise ValueError(f'package {name!r} version {version!r} not found in repository index')
+    compatible = [
+        e for e in named
+        if e['manifest']['abi'] == expect_abi
+        and (e['manifest']['arch'] == 'noarch' or e['manifest']['arch'] == expect_arch)
+        and (e['manifest']['role'] == 'shared' or e['manifest']['role'] == expect_role)
+    ]
+    if not compatible:
+        raise ValueError(
+            f'package {name!r} has no version compatible with abi={expect_abi} arch={expect_arch} role={expect_role}'
+        )
+    compatible.sort(key=lambda e: _version_sort_key(e['manifest']['version']))
+    return compatible[-1]
+
+
+def _download_archive_verified(repo_url: str, entry: dict, stage_dir: Path, *, timeout: int = 60) -> Path:
+    fname = entry['file']
+    if not RE_PKG_ARCHIVE.fullmatch(fname):
+        raise ValueError(f'unsafe archive name: {fname}')
+    expected_sha = entry['archive_sha256']
+    max_archive_bytes = PAYLOAD_LIMIT + 2 * MANIFEST_LIMIT + 64 * 1024
+    url = f'{repo_url}/{urllib.parse.quote(fname)}'
+    req = urllib.request.Request(url, headers={'User-Agent': 'comos-pkg/1'})
+
+    dir_fd = os.open(stage_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    tmp_name = '.fetch-tmp-' + secrets.token_hex(10)
+    tmp_path = stage_dir / tmp_name
+    created = False
+    try:
+        fd = os.open(
+            tmp_name,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+            dir_fd=dir_fd,
+        )
+        created = True
+        h = hashlib.sha256()
+        total = 0
+        with os.fdopen(fd, 'wb') as out_f:
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    if getattr(resp, 'status', 200) != 200:
+                        raise ValueError(f'unexpected HTTP status {resp.status} fetching {fname}')
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > max_archive_bytes:
+                            raise ValueError(f'downloaded archive exceeds size limit: {fname}')
+                        h.update(chunk)
+                        out_f.write(chunk)
+            except urllib.error.HTTPError as exc:
+                raise ValueError(f'HTTP error {exc.code} fetching {fname}') from exc
+            except urllib.error.URLError as exc:
+                raise ValueError(f'Failed downloading {fname}: {exc.reason}') from exc
+            out_f.flush()
+            os.fsync(out_f.fileno())
+        actual_sha = h.hexdigest()
+        if actual_sha != expected_sha:
+            raise ValueError(
+                f'archive SHA-256 mismatch for {fname}: expected {expected_sha}, got {actual_sha}'
+            )
+        created = False
+        return tmp_path
+    except Exception:
+        if created:
+            try:
+                os.unlink(tmp_name, dir_fd=dir_fd)
+            except FileNotFoundError:
+                pass
+        else:
+            tmp_path.unlink(missing_ok=True)
+        raise
+    finally:
+        os.close(dir_fd)
+
+
+def fetch_remote_package(repo_url: str, name: str, dest: Path, trust_dir: Path, *,
+                         version: str | None = None, expect_abi=DEFAULT_ABI,
+                         expect_arch=DEFAULT_ARCH, expect_role=DEFAULT_ROLE,
+                         rootfs: Path | str | None = None, libc_path: Path | str | None = None,
+                         admit: bool = True) -> dict:
+    base = _validate_repo_url(repo_url)
+    dest = Path(dest)
+    if os.path.islink(dest):
+        raise ValueError('fetch destination must not be a symlink')
+    dest.mkdir(mode=0o755, parents=True, exist_ok=True)
+    index = fetch_repo_index(base)
+    entry = _select_repo_package(
+        index,
+        name,
+        version=version,
+        expect_abi=expect_abi,
+        expect_arch=expect_arch,
+        expect_role=expect_role,
+    )
+    tmp_path = _download_archive_verified(base, entry, dest)
+    final_path = dest / entry['file']
+    try:
+        manifest, _, _, _ = verify_package(
+            tmp_path,
+            Path(trust_dir),
+            expect_abi=expect_abi,
+            expect_arch=expect_arch,
+            expect_role=expect_role,
+            rootfs=rootfs,
+            libc_path=libc_path,
+            admit=admit,
+        )
+        os.replace(tmp_path, final_path)
+        _sync_dir(dest)
+        return {
+            'fetched': True,
+            'repo_url': base,
+            'package': str(final_path),
+            'name': manifest['name'],
+            'version': manifest['version'],
+            'archive_sha256': entry['archive_sha256'],
+            'manifest': manifest,
+        }
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise

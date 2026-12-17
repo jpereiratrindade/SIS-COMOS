@@ -7,6 +7,8 @@ case "$TARGET" in ""|/|"$ROOT") echo 'Invalid candidate TARGET_DIR' >&2; exit 1 
 [ -d "$TARGET/etc" ] && [ ! -L "$TARGET" ] && [ ! -L "$TARGET/etc" ] && [ ! -L "$TARGET/etc/init.d" ]
 "$ROOT/board/comos-common/install-foundation.sh" "$TARGET" comos-s-physical
 install -m 0644 "$ROOT/foundation/python/server_runtime.py" "$TARGET/usr/lib/comos/server_runtime.py"
+install -m 0644 "$ROOT/foundation/python/server_roles.py" "$TARGET/usr/lib/comos/server_roles.py"
+install -m 0644 "$ROOT/foundation/python/system_ab.py" "$TARGET/usr/lib/comos/system_ab.py"
 install -m 0644 "$ROOT/foundation/python/system_generations.py" "$TARGET/usr/lib/comos/system_generations.py"
 # Replace only Buildroot's known locked legacy operator (37), before mkusers
 # creates the profile's distinct operator identity (1001). Refuse other collisions.

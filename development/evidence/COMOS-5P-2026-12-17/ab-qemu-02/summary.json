@@ -1,0 +1,10 @@
+{
+  "schema": "comos.system.ab.qemu.v1",
+  "state": "PASS",
+  "failed_trial_panic_reboot_rollback": true,
+  "healthy_trial_confirmed": true,
+  "confirmed_slot_survives_reboot": true,
+  "data_witness_preserved": true,
+  "physical_migration": false,
+  "stalled_kernel_watchdog_accepted": false
+}

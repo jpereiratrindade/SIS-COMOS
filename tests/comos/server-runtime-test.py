@@ -64,6 +64,31 @@ class Server(unittest.TestCase):
         self.assertEqual(len(command.call_args_list),1)
         self.assertNotIn('tcp dport',command.call_args.kwargs['input'])
 
+    def test_repository_needs_explicit_bounded_authorization(self):
+        self.config['repository'] = {'enabled': True, 'port': 8080}
+        with self.assertRaisesRegex(ValueError, 'Repository requires'):
+            runtime.validate(self.config)
+        config = self.authorized()
+        rules = runtime.firewall(config)
+        self.assertIn('ip saddr { 192.0.2.0/24 } tcp dport 8080 accept', rules)
+        self.assertIn('tcp dport 22 accept', rules)
+        self.assertNotIn('8080', runtime.firewall(config, closed=True))
+        self.config['repository']['enabled'] = False
+        self.assertNotIn('8080', runtime.firewall(runtime.validate(self.config)))
+        for value in (True, 22, 0, 65536, '8080'):
+            self.config['repository']['port'] = value
+            with self.subTest(port=value), self.assertRaises(ValueError):
+                runtime.validate(self.config)
+
+    def test_explicit_ssh_roles_are_bounded_and_root_is_refused(self):
+        config = self.authorized()
+        for users in (['admin', 'dev', 'normal'], ['operator', 'admin']):
+            config['ssh']['users'] = users
+            self.assertIn('AllowUsers '+' '.join(users)+'\n', runtime.ssh_config(runtime.validate(config)))
+        for users in ([], ['root'], ['admin', 'admin'], ['admin;reboot'], 'admin', [1]):
+            config['ssh']['users'] = users
+            with self.subTest(users=users), self.assertRaises(ValueError): runtime.validate(config)
+
     def test_recovery_keeps_network_off(self):
         config=self.authorized()
         with patch.object(runtime,'state_write') as status,patch.object(runtime,'recovery',return_value=True),patch.object(runtime,'command') as command:

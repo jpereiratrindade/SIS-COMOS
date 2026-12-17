@@ -1,0 +1,14 @@
+{
+  "schema": "comos.candidate.qemu.v1",
+  "state": "PASS",
+  "checks": [
+    "admin SSH publickey and sudo",
+    "dev normal operator denied administrative sudo",
+    "private role directories and root SSH denied",
+    "nonroot native C++20 build execution and CDK readiness",
+    "developer signed remote package install and execution",
+    "real reboot preserves repository users logs native programs and package generation"
+  ],
+  "physical_acceptance": false,
+  "full_os_self_rebuild": false
+}

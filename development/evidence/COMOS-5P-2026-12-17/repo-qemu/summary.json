@@ -1,0 +1,9 @@
+{
+  "schema": "comos.pkg.repo.qemu.v1",
+  "state": "PASS",
+  "root_ro": true,
+  "worker_uid": 1000,
+  "signed_nano_fetch": true,
+  "firewall_restored": true,
+  "physical": false
+}

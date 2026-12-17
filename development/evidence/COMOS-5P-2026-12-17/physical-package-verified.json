@@ -1,0 +1,89 @@
+{
+  "verified": true,
+  "store_id": "nano-8.3.1-fc42-5a3b97501142",
+  "manifest": {
+    "name": "nano",
+    "version": "8.3.1-fc42",
+    "arch": "x86_64",
+    "abi": "comos-abi-1",
+    "role": "shared",
+    "category": "tool",
+    "license": "GPL-3.0-or-later",
+    "signer": "comos-official-exp01",
+    "dependencies": [],
+    "exports": [
+      "bin/nano"
+    ],
+    "schema": "comos.pkg.manifest.v1",
+    "files": [
+      {
+        "path": "bin/nano",
+        "size": 218,
+        "sha256": "b648734123ca6e1ea320142c6b02631cdd57edd181cc0206d2a351926d9740ac",
+        "executable": true
+      },
+      {
+        "path": "lib/libmagic.so.1",
+        "size": 177248,
+        "sha256": "d23dbdf8922a82fc5c83e223431cdf58e9a6e35710ecd01d48aa4480f45c5033",
+        "executable": true
+      },
+      {
+        "path": "lib/libncursesw.so.6",
+        "size": 262440,
+        "sha256": "9841733eb0f5d36303542ac39f6e83cf7ac4b6e36d4b8bd60685269b79a41222",
+        "executable": true
+      },
+      {
+        "path": "lib/libtinfo.so.6",
+        "size": 187336,
+        "sha256": "9ba31be9139d102aa7617e6b0ddfee37e5020f71caf05429843001395b9674e5",
+        "executable": true
+      },
+      {
+        "path": "libexec/nano.bin",
+        "size": 288480,
+        "sha256": "0d2400616cf945b1fb4fbbe00e22768c8379ca1782a42e6f6547654f4b29eac2",
+        "executable": true
+      },
+      {
+        "path": "share/terminfo/l/linux",
+        "size": 1740,
+        "sha256": "b70a4941416eb703a01b5a06fd1c914880452302b0e0b2a7dea12600607824a7",
+        "executable": false
+      },
+      {
+        "path": "share/terminfo/s/screen-256color",
+        "size": 1807,
+        "sha256": "33ec1d53ea6c5a494ec1e00148604f408bc43d0fd1669201e50f552619b22afa",
+        "executable": false
+      },
+      {
+        "path": "share/terminfo/t/tmux-256color",
+        "size": 3459,
+        "sha256": "7f2870efd2bc94ba6ff2c6dd6e84777b687f4331920ad388991c5ffcfc444cca",
+        "executable": false
+      },
+      {
+        "path": "share/terminfo/v/vt100",
+        "size": 1282,
+        "sha256": "779a219d6ed2ed282f9416ee04fe65f92a1c90606cf6e93a61cebfc3aa96c982",
+        "executable": false
+      },
+      {
+        "path": "share/terminfo/x/xterm",
+        "size": 3980,
+        "sha256": "258dbccf3cb114079baf5d3f870fbe0b6b1470303fa8399d2fca1dc56e9527c1",
+        "executable": false
+      },
+      {
+        "path": "share/terminfo/x/xterm-256color",
+        "size": 4074,
+        "sha256": "1eb6ddea79d7512693e3be76ee66939984d134b5ad179b9418e73a651df9e5ef",
+        "executable": false
+      }
+    ],
+    "payload_sha256": "5a3b9750114296f010c8043d0069902f3eada094d059458527348664d15e0628",
+    "payload_bytes": 436948
+  }
+}

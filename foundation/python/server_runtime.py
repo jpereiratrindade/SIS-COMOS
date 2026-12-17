@@ -24,11 +24,17 @@ def exact(value, keys):
 
 
 def validate(config):
-    exact(config, ['schema', 'network', 'ssh', 'services'])
+    if not isinstance(config, dict): raise ValueError('Policy must be an object')
+    exact(config, ['schema', 'network', 'ssh', 'services'] + (['repository'] if 'repository' in config else []))
     if config['schema'] != 'comos.server.v1': raise ValueError('Unsupported server policy')
     network, ssh = config['network'], config['ssh']
     exact(network, ['enabled', 'interface', 'mac', 'mode', 'management_cidrs'])
-    exact(ssh, ['enabled', 'port'])
+    exact(ssh, ['enabled', 'port'] + (['users'] if 'users' in ssh else []))
+    if 'users' in ssh:
+        users = ssh['users']
+        if (not isinstance(users, list) or not users or any(not isinstance(u, str) for u in users)
+                or len(set(users)) != len(users) or set(users) - {'operator', 'admin', 'dev', 'normal'}):
+            raise ValueError('Invalid explicit SSH users')
     if type(network['enabled']) is not bool or type(ssh['enabled']) is not bool:
         raise ValueError('Authorization must be boolean')
     if network['mode'] != 'dhcp': raise ValueError('Only explicit DHCP policy supported in this increment')
@@ -47,6 +53,15 @@ def validate(config):
     if type(ssh['port']) is not int or not 1 <= ssh['port'] <= 65535: raise ValueError('Invalid SSH port')
     if ssh['enabled'] and (not network['enabled'] or not network['management_cidrs']):
         raise ValueError('SSH requires explicitly authorized management CIDRs')
+    if 'repository' in config:
+        repo = config['repository']
+        exact(repo, ['enabled', 'port'])
+        if type(repo['enabled']) is not bool or type(repo['port']) is not int or not 1024 <= repo['port'] <= 65535:
+            raise ValueError('Invalid repository authorization/port')
+        if repo['port'] == ssh['port']:
+            raise ValueError('Repository and SSH ports must be distinct')
+        if repo['enabled'] and (not network['enabled'] or not network['management_cidrs']):
+            raise ValueError('Repository requires explicitly authorized management CIDRs')
     if not isinstance(config['services'], list): raise ValueError('Services must be a list')
     names = set()
     for service in config['services']:
@@ -94,6 +109,9 @@ def firewall(config, closed=False):
     allow = ''
     if not closed and ssh['enabled']:
         allow = 'iifname "'+config['network']['interface']+'" ip saddr { '+', '.join(networks)+' } tcp dport '+str(ssh['port'])+' accept\n'
+    repo = config.get('repository', {'enabled': False})
+    if not closed and repo['enabled']:
+        allow += 'iifname "'+config['network']['interface']+'" ip saddr { '+', '.join(networks)+' } tcp dport '+str(repo['port'])+' accept\n'
     dhcp = '' if closed or not config['network']['enabled'] else 'iifname "'+config['network']['interface']+'" udp sport 67 udp dport 68 accept\n'
     return ('destroy table inet comos_server\n'
             'table inet comos_server {\n chain input { type filter hook input priority -10; policy drop;\n'
@@ -106,7 +124,7 @@ def ssh_config(config):
             'HostKey /data/identity/ssh/ssh_host_ed25519_key\n'
             'PidFile /run/comos/server/sshd.pid\n'
             'AuthorizedKeysFile /etc/comos/authorized_keys/%u\n'
-            'AllowUsers operator\nPermitRootLogin no\nPasswordAuthentication no\n'
+            'AllowUsers '+' '.join(config['ssh'].get('users', ['operator']))+'\nPermitRootLogin no\nPasswordAuthentication no\n'
             'KbdInteractiveAuthentication no\nAuthenticationMethods publickey\nPubkeyAuthentication yes\n'
             'PermitEmptyPasswords no\nUsePAM no\nStrictModes yes\n'
             'AllowAgentForwarding no\nAllowTcpForwarding no\nX11Forwarding no\nPermitTunnel no\n'
@@ -266,8 +284,10 @@ def start(config):
     if config['ssh']['enabled']:
         if not storage_ready(): raise ValueError('SSH requires verified persistent storage')
         secure('/data/identity/ssh/ssh_host_ed25519_key', 0o600)
-        secure('/etc/comos/authorized_keys/operator', 0o644)
-        command(['/usr/bin/ssh-keygen', '-l', '-f', '/etc/comos/authorized_keys/operator'], stdout=subprocess.DEVNULL)
+        for user in config['ssh'].get('users', ['operator']):
+            key = '/etc/comos/authorized_keys/'+user
+            secure(key, 0o644)
+            command(['/usr/bin/ssh-keygen', '-l', '-f', key], stdout=subprocess.DEVNULL)
         runtime_config = RUN/'sshd_config'; runtime_config.write_text(ssh_config(config)); runtime_config.chmod(0o600)
         Path('/run/sshd').mkdir(mode=0o755, exist_ok=True)
         command(['/usr/sbin/sshd', '-t', '-f', str(runtime_config)])

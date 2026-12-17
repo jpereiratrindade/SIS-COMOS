@@ -1,0 +1,135 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+
+DATA_DIR="/data"
+DATA_LOG_DIR="/data/log"
+VAR_LOG_DIR="/var/log"
+STORAGE_STATE="/run/comos/storage.state"
+MAX_BYTES=1048576
+
+is_recovery() {
+    [ -r /proc/cmdline ] || return 1
+    for word in $(cat /proc/cmdline); do
+        if [ "$word" = "comos.mode=recovery" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+storage_ready() {
+    [ -r "$STORAGE_STATE" ] && grep -qx 'STATE=READY' "$STORAGE_STATE" && mountpoint -q "$DATA_DIR"
+}
+
+is_var_log_persistent() {
+    [ -d "$VAR_LOG_DIR" ] && [ -d "$DATA_LOG_DIR" ] || return 1
+    [ "$(stat -c '%d' "$VAR_LOG_DIR")" = "$(stat -c '%d' "$DATA_LOG_DIR")" ]
+}
+
+rotate_if_oversize() {
+    _file=$1
+    [ -f "$_file" ] && [ ! -L "$_file" ] || return 0
+    _size=$(stat -c '%s' "$_file" 2>/dev/null || printf '0')
+    if [ "$_size" -ge "$MAX_BYTES" ]; then
+        for idx in 4 3 2 1 0; do
+            next=$((idx + 1))
+            if [ -f "${_file}.${idx}" ] && [ ! -L "${_file}.${idx}" ]; then
+                mv -f "${_file}.${idx}" "${_file}.${next}"
+            fi
+        done
+        mv -f "$_file" "${_file}.0"
+    fi
+}
+
+preserve_early_logs() {
+    for src in "$VAR_LOG_DIR"/*; do
+        [ -e "$src" ] || continue
+        [ ! -L "$src" ] && [ -f "$src" ] || continue
+        base=$(basename -- "$src")
+        dst="$DATA_LOG_DIR/$base"
+        if [ -L "$dst" ]; then
+            continue
+        fi
+        if [ "$base" = "messages" ]; then
+            rotate_if_oversize "$dst"
+        fi
+        cat "$src" >> "$dst"
+        chmod 0644 "$dst"
+    done
+}
+
+start() {
+    if is_recovery || ! storage_ready; then
+        exit 0
+    fi
+    if [ -L "$DATA_LOG_DIR" ]; then
+        echo "Refusing symlink $DATA_LOG_DIR" >&2
+        exit 1
+    fi
+    if [ ! -e "$DATA_LOG_DIR" ]; then
+        mkdir -m 0755 "$DATA_LOG_DIR"
+        chown 0:0 "$DATA_LOG_DIR"
+    fi
+    [ -d "$DATA_LOG_DIR" ] && [ ! -L "$DATA_LOG_DIR" ] || {
+        echo "Invalid $DATA_LOG_DIR" >&2
+        exit 1
+    }
+    if [ "$(stat -c '%u:%g:%a' "$DATA_LOG_DIR")" != "0:0:755" ]; then
+        echo "Incompatible ownership/mode on $DATA_LOG_DIR" >&2
+        exit 1
+    fi
+
+    if is_var_log_persistent; then
+        exit 0
+    fi
+
+    [ -x /etc/init.d/S02klogd ] && /etc/init.d/S02klogd stop || :
+    [ -x /etc/init.d/S01syslogd ] && /etc/init.d/S01syslogd stop || :
+
+    preserve_early_logs
+    if mountpoint -q "$VAR_LOG_DIR"; then
+        umount "$VAR_LOG_DIR"
+    fi
+    mount -o bind "$DATA_LOG_DIR" "$VAR_LOG_DIR"
+
+    [ -x /etc/init.d/S01syslogd ] && /etc/init.d/S01syslogd start
+    [ -x /etc/init.d/S02klogd ] && /etc/init.d/S02klogd start
+    sync || :
+}
+
+stop() {
+    if ! is_var_log_persistent; then
+        exit 0
+    fi
+    [ -x /etc/init.d/S02klogd ] && /etc/init.d/S02klogd stop || :
+    [ -x /etc/init.d/S01syslogd ] && /etc/init.d/S01syslogd stop || :
+    sync || :
+    if mountpoint -q "$VAR_LOG_DIR"; then
+        umount "$VAR_LOG_DIR" || :
+    fi
+}
+
+case "${1:-}" in
+start)
+    start
+    ;;
+stop)
+    stop
+    ;;
+restart)
+    stop
+    start
+    ;;
+status)
+    if is_var_log_persistent; then
+        echo "comos-log: persistent ($DATA_LOG_DIR -> $VAR_LOG_DIR)"
+    else
+        echo "comos-log: volatile ($VAR_LOG_DIR)"
+    fi
+    ;;
+*)
+    echo "Usage: $0 {start|stop|restart|status}" >&2
+    exit 2
+    ;;
+esac

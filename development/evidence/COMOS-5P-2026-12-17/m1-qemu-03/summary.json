@@ -1,0 +1,10 @@
+{
+  "schema": "comos.m1.qemu.v1",
+  "boots": {
+    "untouched_snapshot": "PASS",
+    "normal_boot1": "PASS",
+    "reboot_persistence": "PASS",
+    "recovery_fallback": "PASS"
+  },
+  "state": "PASS"
+}

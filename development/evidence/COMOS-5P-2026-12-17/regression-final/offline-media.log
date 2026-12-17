@@ -1,0 +1,7 @@
+test_primary_and_backup_headers_and_tables_have_valid_crc (__main__.OfflineMedia.test_primary_and_backup_headers_and_tables_have_valid_crc) ... ok
+test_receipt_annotations_do_not_change_disk_guid_or_gpt_bytes (__main__.OfflineMedia.test_receipt_annotations_do_not_change_disk_guid_or_gpt_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

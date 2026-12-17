@@ -1,0 +1,11 @@
+test_console_credential_requires_private_explicit_input (__main__.Profile.test_console_credential_requires_private_explicit_input) ... ok
+test_forbidden_graphics_and_root_ssh_profile_changes_refused (__main__.Profile.test_forbidden_graphics_and_root_ssh_profile_changes_refused) ... ok
+test_offline_profile_and_scripts_are_byte_preserved (__main__.Profile.test_offline_profile_and_scripts_are_byte_preserved) ... ok
+test_physical_policy_and_no_implicit_network (__main__.Profile.test_physical_policy_and_no_implicit_network) ... ok
+test_recovery_entry_does_not_use_a_shell_bypass (__main__.Profile.test_recovery_entry_does_not_use_a_shell_bypass) ... ok
+test_upstream_automatic_services_are_removed_from_candidate (__main__.Profile.test_upstream_automatic_services_are_removed_from_candidate) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.122s
+
+OK

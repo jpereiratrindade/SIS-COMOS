@@ -1,0 +1,20 @@
+test_ed25519_keypair_and_elf_fixtures (selftest.test_infra_selftest.TestFixtureBuilders.test_ed25519_keypair_and_elf_fixtures) ... ok
+test_host_runner_env_and_timeout (selftest.test_infra_selftest.TestHarnesses.test_host_runner_env_and_timeout) ... ok
+test_live_ssh_runner_gate_and_safety (selftest.test_infra_selftest.TestHarnesses.test_live_ssh_runner_gate_and_safety) ... ok
+test_qemu_command_builders (selftest.test_infra_selftest.TestHarnesses.test_qemu_command_builders) ... ok
+test_qemu_runner_cleans_up_pipes_on_early_exit (selftest.test_infra_selftest.TestHarnesses.test_qemu_runner_cleans_up_pipes_on_early_exit) ... ok
+test_qmp_client_closes_socket_on_capabilities_error (selftest.test_infra_selftest.TestHarnesses.test_qmp_client_closes_socket_on_capabilities_error) ... ok
+test_import_checker_catches_foundation_import (selftest.test_infra_selftest.TestOpaqueBoxIsolation.test_import_checker_catches_foundation_import) ... ok
+test_no_foundation_imports_in_e2e_tree (selftest.test_infra_selftest.TestOpaqueBoxIsolation.test_no_foundation_imports_in_e2e_tree) ... ok
+test_coverage_audit_passes_complete_matrix_and_detects_deficits (selftest.test_infra_selftest.TestRegistryAndCoverage.test_coverage_audit_passes_complete_matrix_and_detects_deficits) ... ok
+test_filter_tests_by_tier_mode_feature (selftest.test_infra_selftest.TestRegistryAndCoverage.test_filter_tests_by_tier_mode_feature) ... ok
+test_missing_tier_dirs_returns_empty_list (selftest.test_infra_selftest.TestRegistryAndCoverage.test_missing_tier_dirs_returns_empty_list) ... ok
+test_validation_rejects_invalid_fields (selftest.test_infra_selftest.TestRegistryAndCoverage.test_validation_rejects_invalid_fields) ... ok
+test_cli_list_filter_run_and_json_report (selftest.test_infra_selftest.TestRunnerCli.test_cli_list_filter_run_and_json_report) ... ok
+test_baseline_passes_busybox_and_full_model (selftest.test_infra_selftest.TestSdaSafetyVerifier.test_baseline_passes_busybox_and_full_model) ... ok
+test_every_mutation_is_detected (selftest.test_infra_selftest.TestSdaSafetyVerifier.test_every_mutation_is_detected) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.913s
+
+OK

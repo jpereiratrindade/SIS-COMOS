@@ -1,0 +1,11 @@
+{
+  "health": {
+    "schema": "comos.pkg.repo.health.v1",
+    "status": "ok",
+    "root": "/data/pkg-repo",
+    "port": 8080,
+    "index_present": true,
+    "package_count": 2
+  },
+  "pinned_key_sha256": "4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5"
+}

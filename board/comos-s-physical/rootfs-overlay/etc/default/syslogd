@@ -1,2 +1,2 @@
-# Bounded local logs on the dedicated volatile /var/log filesystem.
-SYSLOGD_ARGS="-s 256 -b 4 -O /var/log/messages"
+# Bounded local logs: 1 MiB per file, 5 rotated backups.
+SYSLOGD_ARGS="-s 1024 -b 5 -O /var/log/messages"

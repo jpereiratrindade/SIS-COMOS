@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""COMOS-PKG read-only HTTP repository server CLI."""
+import sys
+from pathlib import Path
+
+LIB_DIR = Path(__file__).resolve().parents[1] / 'python'
+if not LIB_DIR.is_dir():
+    LIB_DIR = Path('/usr/lib/comos')
+sys.path.insert(0, str(LIB_DIR))
+
+from pkg_repo import main
+
+if __name__ == '__main__':
+    raise SystemExit(main())

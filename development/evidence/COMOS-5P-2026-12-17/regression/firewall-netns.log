@@ -1,0 +1,8 @@
+test_closed_rules_remove_management_and_established_admission (__main__.Firewall.test_closed_rules_remove_management_and_established_admission) ... ok
+test_real_ruleset_is_atomic_and_idempotent (__main__.Firewall.test_real_ruleset_is_atomic_and_idempotent) ... ok
+test_repository_rule_preserves_ssh_and_closed_policy (__main__.Firewall.test_repository_rule_preserves_ssh_and_closed_policy) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.069s
+
+OK

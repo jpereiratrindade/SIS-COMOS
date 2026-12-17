@@ -19,6 +19,8 @@ from dev_workspace import (
     build_job_plan,
     default_dev_root,
     is_dev_root_executable,
+    is_dev_root_writable,
+    probe_pkg_store_readiness,
     probe_toolchains,
 )
 
@@ -31,22 +33,36 @@ def cmd_status(dev_root: Path) -> int:
     cpp_ready = any(tools[k]['status'] == 'available' for k in ('c++', 'g++'))
     rust_ready = tools['rustc']['status'] == 'available'
     py_ready = tools['python3']['status'] == 'available'
+    writable = is_dev_root_writable(dev_root)
+    executable = is_dev_root_executable(dev_root)
+    pkg_status = probe_pkg_store_readiness(dev_root)
+    self_hosting_ready = bool(
+        c_ready
+        and cpp_ready
+        and py_ready
+        and tools['make']['status'] == 'available'
+        and tools['cmake']['status'] == 'available'
+        and writable
+        and executable
+        and pkg_status['ready']
+    )
     payload = {
         'schema': 'comos.cdk.status.v1',
         'dev_root': str(dev_root),
         'exists': dev_root.is_dir(),
-        'writable': dev_root.is_dir() and os.access(dev_root, os.W_OK | os.X_OK),
-        'executable': is_dev_root_executable(dev_root),
+        'writable': writable,
+        'executable': executable,
         'toolchain_dir': str(dev_root / 'toolchains'),
         'available_tools': available,
         'tools': tools,
+        'package_store': pkg_status,
         'capabilities': {
             'c_native': c_ready,
             'cpp_native': cpp_ready,
             'c_cpp_native': c_ready and cpp_ready,
             'rust_native': rust_ready,
             'python_native': py_ready,
-            'self_hosting_ready': False,
+            'self_hosting_ready': self_hosting_ready,
         },
         'acceptance': 'Tool version probes only; compilation, ABI compatibility, persistence and self-hosting require execution tests.',
     }

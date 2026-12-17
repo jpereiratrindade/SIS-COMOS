@@ -1,0 +1,9 @@
+test_black_and_console_screens_rejected_for_gui (__main__.ComosWReadinessTests.test_black_and_console_screens_rejected_for_gui) ... ok
+test_invalid_ppm_format_and_dimensions_rejected (__main__.ComosWReadinessTests.test_invalid_ppm_format_and_dimensions_rejected) ... ok
+test_serial_readiness_positive_and_negative (__main__.ComosWReadinessTests.test_serial_readiness_positive_and_negative) ... ok
+test_valid_gui_framebuffer_passes (__main__.ComosWReadinessTests.test_valid_gui_framebuffer_passes) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.043s
+
+OK

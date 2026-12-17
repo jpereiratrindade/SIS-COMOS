@@ -1,18 +1,48 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Host-side RPM/DNF5 acquisition. No installation, extraction or activation."""
+"""Host-side RPM/DNF5 acquisition and non-root staging/pipeline into COMOS-PKG."""
 import argparse
 import hashlib
+import io
 import json
 import os
+import posixpath
 import re
+import secrets
+import shutil
 import stat
 import subprocess
 import sys
-from pathlib import Path
+import tarfile
+import tempfile
+from pathlib import Path, PurePosixPath
 
 SCHEMA = 'comos.pkg.acquisition.v1'
+STAGE_SCHEMA = 'comos.pkg.stage.v1'
+PIPELINE_SCHEMA = 'comos.pkg.pipeline.v1'
 TOKEN = re.compile(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,127}\Z')
+RE_SAFE_SEG = re.compile(r'[A-Za-z0-9._-]{1,96}\Z')
+STRIP_PREFIXES = (
+    '.build-id/',
+    'usr/lib/.build-id/',
+    'usr/share/doc/',
+    'usr/share/man/',
+    'usr/share/info/',
+    'usr/share/locale/',
+    'usr/share/gtk-doc/',
+)
+
+
+def _load_pkg_libs():
+    for cand in (
+        Path(__file__).resolve().parents[1] / 'python',
+        Path('/usr/lib/comos'),
+    ):
+        if cand.is_dir() and str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+    import elf_closure
+    import pkg_manager
+    return elf_closure, pkg_manager
 
 
 def token(value):
@@ -111,6 +141,378 @@ def download(args):
     return evidence
 
 
+def _collect_rpm_paths(rpm_args, acq_dir_args):
+    paths = []
+    if acq_dir_args is None:
+        acq_dirs = []
+    elif isinstance(acq_dir_args, (list, tuple)):
+        acq_dirs = list(acq_dir_args)
+    else:
+        acq_dirs = [acq_dir_args]
+    for acq_dir in acq_dirs:
+        acq_dir = Path(acq_dir).absolute()
+        if not acq_dir.is_dir() or acq_dir.is_symlink():
+            raise ValueError(f'acquisition directory must be a regular directory: {acq_dir}')
+        acq_json = acq_dir / 'acquisition.json'
+        if not acq_json.is_file() or acq_json.is_symlink():
+            raise ValueError(f'missing acquisition.json in {acq_dir}')
+        meta = json.loads(acq_json.read_text(encoding='utf-8'))
+        if meta.get('schema') != SCHEMA:
+            raise ValueError('unsupported acquisition.json schema')
+        pkg_items = meta.get('packages', [])
+        if pkg_items:
+            for item in pkg_items:
+                fname = item.get('file') if isinstance(item, dict) else None
+                if not fname or '/' in fname or not fname.endswith('.rpm'):
+                    raise ValueError(f'unsafe rpm filename in acquisition.json: {fname!r}')
+                paths.append(acq_dir / fname)
+        else:
+            paths.extend(sorted(acq_dir.glob('*.rpm')))
+    for p in (rpm_args or []):
+        paths.append(Path(p).absolute())
+    if not paths:
+        raise ValueError('at least one --rpm or --acq-dir must be provided')
+    for p in paths:
+        if not p.exists() or p.is_symlink() or not stat.S_ISREG(p.lstat().st_mode) or p.suffix != '.rpm':
+            raise ValueError(f'expected a regular non-symlink .rpm file: {p}')
+    return paths
+
+
+def _normalize_archive_rel(raw_name: str) -> str:
+    cleaned = raw_name
+    while cleaned.startswith('./'):
+        cleaned = cleaned[2:]
+    if cleaned in ('', '.'):
+        return ''
+    if cleaned.startswith('/') or '\x00' in cleaned or '\\' in cleaned:
+        raise ValueError(f'unsafe RPM archive entry path: {raw_name!r}')
+    parts = PurePosixPath(cleaned).parts
+    if any(part in ('..', '/', '') for part in parts):
+        raise ValueError(f'traversal path forbidden in RPM archive: {raw_name!r}')
+    return '/'.join(p for p in parts if p != '.')
+
+
+def _map_comos_rel(rel: str) -> str:
+    for src_prefix, dst_prefix in (
+        ('usr/bin/', 'bin/'),
+        ('bin/', 'bin/'),
+        ('usr/sbin/', 'sbin/'),
+        ('sbin/', 'sbin/'),
+        ('usr/lib64/', 'lib/'),
+        ('lib64/', 'lib/'),
+        ('usr/lib/', 'lib/'),
+        ('lib/', 'lib/'),
+        ('usr/libexec/', 'libexec/'),
+        ('libexec/', 'libexec/'),
+        ('usr/share/', 'share/'),
+        ('share/', 'share/'),
+        ('usr/include/', 'include/'),
+        ('include/', 'include/'),
+    ):
+        if rel.startswith(src_prefix):
+            return dst_prefix + rel[len(src_prefix):]
+    return rel
+
+
+def _is_stripped_rel(rel: str) -> bool:
+    return any(rel == pref.rstrip('/') or rel.startswith(pref) for pref in STRIP_PREFIXES)
+
+
+def _extract_rpm_into_raw(rpm_path: Path, raw_root: Path, files_map: dict, symlinks_map: dict, hardlinks_map: dict):
+    rpm2archive = shutil.which('rpm2archive')
+    if rpm2archive:
+        proc = subprocess.run(
+            [rpm2archive, '-n', '-f', 'pax', str(rpm_path)],
+            env=dict(os.environ, LC_ALL='C'),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=120,
+        )
+        if proc.returncode != 0:
+            raise ValueError(f'rpm2archive failed on {rpm_path.name}: {proc.stderr.decode("utf-8", errors="replace")[:512]}')
+        stream = io.BytesIO(proc.stdout)
+        with tarfile.open(fileobj=stream, mode='r:*') as tf:
+            for m in tf:
+                rel = _normalize_archive_rel(m.name)
+                if not rel:
+                    continue
+                if m.ischr() or m.isblk() or m.isfifo():
+                    raise ValueError(f'device/FIFO forbidden in RPM payload: {rel}')
+                if m.mode & (stat.S_ISUID | stat.S_ISGID):
+                    raise ValueError(f'setuid/setgid bit forbidden in RPM payload: {rel}')
+                if m.isdir():
+                    continue
+                if m.issym():
+                    symlinks_map[rel] = m.linkname
+                    files_map.pop(rel, None)
+                    hardlinks_map.pop(rel, None)
+                elif m.islnk():
+                    target_rel = _normalize_archive_rel(m.linkname)
+                    if not target_rel:
+                        raise ValueError(f'invalid hardlink target in RPM: {m.linkname!r}')
+                    hardlinks_map[rel] = (target_rel, bool(m.mode & stat.S_IXUSR))
+                    files_map.pop(rel, None)
+                    symlinks_map.pop(rel, None)
+                elif m.isreg():
+                    with tf.extractfile(m) as ef:
+                        data = ef.read()
+                    dest = raw_root / rel
+                    dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                    dest.write_bytes(data)
+                    is_exec = bool(m.mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH))
+                    os.chmod(dest, 0o755 if is_exec else 0o644)
+                    files_map[rel] = is_exec
+                    symlinks_map.pop(rel, None)
+                    hardlinks_map.pop(rel, None)
+                else:
+                    raise ValueError(f'unsupported archive member type in RPM: {rel}')
+        return
+
+    rpm2cpio = shutil.which('rpm2cpio')
+    cpio_bin = shutil.which('cpio')
+    if not rpm2cpio or not cpio_bin:
+        raise ValueError('neither rpm2archive nor rpm2cpio+cpio is available for non-root staging')
+    with tempfile.TemporaryDirectory(dir=raw_root.parent, prefix='.cpio-') as tmp_cpio:
+        cpio_root = Path(tmp_cpio)
+        p1 = subprocess.run([rpm2cpio, str(rpm_path)], stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+        if p1.returncode != 0:
+            raise ValueError(f'rpm2cpio failed on {rpm_path.name}')
+        p2 = subprocess.run(
+            [cpio_bin, '-idm', '--no-absolute-filenames', '--quiet'],
+            cwd=cpio_root,
+            input=p1.stdout,
+            capture_output=True,
+            timeout=120,
+        )
+        if p2.returncode != 0:
+            raise ValueError(f'cpio extraction failed on {rpm_path.name}')
+        for base, dirs, files in os.walk(cpio_root, followlinks=False):
+            bp = Path(base)
+            for fn in files:
+                fp = bp / fn
+                rel = fp.relative_to(cpio_root).as_posix()
+                st = fp.lstat()
+                if stat.S_ISLNK(st.st_mode):
+                    symlinks_map[rel] = os.readlink(fp)
+                elif stat.S_ISREG(st.st_mode):
+                    if st.st_mode & (stat.S_ISUID | stat.S_ISGID):
+                        raise ValueError(f'setuid/setgid bit forbidden in RPM payload: {rel}')
+                    dest = raw_root / rel
+                    dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                    shutil.copy2(fp, dest)
+                    files_map[rel] = bool(st.st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH))
+                else:
+                    raise ValueError(f'unsupported file type in RPM: {rel}')
+
+
+def _resolve_stage_symlink(rel: str, files_map: dict, symlinks_map: dict) -> tuple[str, bool] | None:
+    cur = rel
+    for _ in range(40):
+        if cur in files_map:
+            return cur, files_map[cur]
+        if cur not in symlinks_map:
+            return None
+        target = symlinks_map[cur]
+        if target.startswith('/'):
+            cand = target.lstrip('/')
+        else:
+            parent = posixpath.dirname(cur)
+            joined = posixpath.join(parent, target) if parent else target
+            parts = []
+            for seg in joined.split('/'):
+                if not seg or seg == '.':
+                    continue
+                if seg == '..':
+                    if not parts:
+                        raise ValueError(f'RPM symlink escapes staging root: {rel} -> {target}')
+                    parts.pop()
+                else:
+                    parts.append(seg)
+            cand = '/'.join(parts)
+        cur = cand
+    raise ValueError(f'RPM symlink loop detected: {rel}')
+
+
+def stage_rpm(rpm_args, acq_dir, dest: Path, *, keep_docs: bool = False, max_files: int = 128) -> dict:
+    rpms = _collect_rpm_paths(rpm_args, acq_dir)
+    dest = Path(dest).absolute()
+    if os.path.lexists(dest):
+        raise FileExistsError(f'staging destination already exists: {dest}')
+    dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.rpm-raw-') as tmp_raw:
+        raw_root = Path(tmp_raw)
+        files_map: dict[str, bool] = {}
+        symlinks_map: dict[str, str] = {}
+        hardlinks_map: dict[str, tuple[str, bool]] = {}
+        for rpm_p in rpms:
+            _extract_rpm_into_raw(rpm_p, raw_root, files_map, symlinks_map, hardlinks_map)
+
+        for rel, (target_rel, is_exec) in hardlinks_map.items():
+            if target_rel not in files_map:
+                raise ValueError(f'hardlink target missing in RPM: {rel} -> {target_rel}')
+            src = raw_root / target_rel
+            dst = raw_root / rel
+            dst.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+            files_map[rel] = is_exec or files_map[target_rel]
+
+        candidates: list[tuple[str, Path, bool]] = []
+        for rel, is_exec in sorted(files_map.items()):
+            if not keep_docs and _is_stripped_rel(rel):
+                continue
+            candidates.append((rel, raw_root / rel, is_exec))
+
+        for rel in sorted(symlinks_map):
+            if not keep_docs and _is_stripped_rel(rel):
+                continue
+            resolved = _resolve_stage_symlink(rel, files_map, symlinks_map)
+            if resolved is None:
+                continue
+            target_rel, is_exec = resolved
+            candidates.append((rel, raw_root / target_rel, is_exec))
+
+        mapped: dict[str, tuple[Path, bool]] = {}
+        for rel, src_path, is_exec in candidates:
+            comos_rel = _map_comos_rel(rel)
+            parts = comos_rel.split('/')
+            if not (1 <= len(parts) <= 12) or not all(RE_SAFE_SEG.fullmatch(seg) for seg in parts):
+                raise ValueError(f'staged path incompatible with COMOS-PKG rules: {comos_rel}')
+            mapped[comos_rel] = (src_path, is_exec)
+
+        if not (1 <= len(mapped) <= max_files):
+            raise ValueError(f'staged file count {len(mapped)} out of range 1..={max_files}')
+
+        dest.mkdir(mode=0o700, parents=False, exist_ok=False)
+        elf_count = 0
+        try:
+            for comos_rel, (src_path, is_exec) in sorted(mapped.items()):
+                out_file = dest / comos_rel
+                out_file.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                data = src_path.read_bytes()
+                if data[:4] == b'\x7fELF':
+                    elf_count += 1
+                out_file.write_bytes(data)
+                os.chmod(out_file, 0o755 if (is_exec or comos_rel.startswith('bin/')) else 0o644)
+        except Exception:
+            shutil.rmtree(dest, ignore_errors=True)
+            raise
+
+    return {
+        'schema': STAGE_SCHEMA,
+        'dest': str(dest),
+        'rpms': [p.name for p in rpms],
+        'file_count': len(mapped),
+        'elf_count': elf_count,
+        'files': sorted(mapped),
+    }
+
+
+def run_pipeline(args) -> dict:
+    elf_closure, pkg_manager = _load_pkg_libs()
+    if args.src and (args.rpm or args.acq_dir):
+        raise ValueError('pass either --src or --rpm/--acq-dir, not both')
+    if not args.src and not args.rpm and not args.acq_dir:
+        raise ValueError('either --src or --rpm/--acq-dir is required')
+
+    out_tar = Path(args.out).absolute()
+    out_tar.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+
+    temp_stage_ctx = None
+    try:
+        stage_info = None
+        if args.src:
+            src_dir = Path(args.src).absolute()
+            if not src_dir.is_dir() or src_dir.is_symlink():
+                raise ValueError(f'src must be a regular directory: {src_dir}')
+        else:
+            temp_stage_ctx = tempfile.TemporaryDirectory(dir=out_tar.parent, prefix='.comos-stage-')
+            stage_dest = Path(temp_stage_ctx.name) / 'payload'
+            stage_info = stage_rpm(
+                args.rpm,
+                args.acq_dir,
+                stage_dest,
+                keep_docs=args.keep_docs,
+                max_files=args.max_files,
+            )
+            src_dir = stage_dest
+
+        adm_report = elf_closure.admit_payload(src_dir, rootfs=args.rootfs, libc_path=args.libc)
+
+        if args.manifest:
+            meta = json.loads(Path(args.manifest).read_text(encoding='utf-8'))
+        else:
+            if not args.name or not args.version or not args.signer:
+                raise ValueError('--name, --version, and --signer are required when --manifest is omitted')
+            exports = list(args.export or [])
+            if not exports:
+                bin_dir = src_dir / 'bin'
+                if bin_dir.is_dir():
+                    exports = sorted(
+                        p.relative_to(src_dir).as_posix()
+                        for p in bin_dir.rglob('*')
+                        if p.is_file() and not p.is_symlink()
+                    )
+            arch = args.arch or ('noarch' if adm_report['elf_count'] == 0 else pkg_manager.DEFAULT_ARCH)
+            meta = {
+                'schema': pkg_manager.MANIFEST_SCHEMA,
+                'name': args.name,
+                'version': args.version,
+                'arch': arch,
+                'abi': args.abi,
+                'role': args.role,
+                'category': args.category,
+                'license': args.license,
+                'signer': args.signer,
+                'dependencies': [],
+                'exports': exports,
+            }
+
+        pkg_report = pkg_manager.pack_package(
+            meta,
+            src_dir,
+            Path(args.key).absolute(),
+            out_tar,
+            rootfs=args.rootfs,
+            libc_path=args.libc,
+            admit=False,
+        )
+
+        repo_report = None
+        if args.repo_dir:
+            repo_dir = Path(args.repo_dir).absolute()
+            repo_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
+            repo_pkg = repo_dir / out_tar.name
+            if out_tar.resolve() != repo_pkg.resolve():
+                pkg_manager._atomic_write_bytes(repo_pkg, out_tar.read_bytes(), mode=0o644)
+            trust_dir = Path(args.trust_dir).absolute() if args.trust_dir else (repo_dir / 'trust')
+            expect_arch = pkg_manager.DEFAULT_ARCH if meta['arch'] == 'noarch' else meta['arch']
+            expect_role = pkg_manager.DEFAULT_ROLE if meta['role'] == 'shared' else meta['role']
+            repo_report = pkg_manager.build_repo_index(
+                repo_dir,
+                trust_dir,
+                expect_abi=meta['abi'],
+                expect_arch=expect_arch,
+                expect_role=expect_role,
+                rootfs=args.rootfs,
+                libc_path=args.libc,
+            )
+
+        out = {
+            'schema': PIPELINE_SCHEMA,
+            'admission': adm_report,
+            'package': pkg_report,
+        }
+        if stage_info is not None:
+            out['stage'] = stage_info
+        if repo_report is not None:
+            out['repo_index'] = repo_report
+        return out
+    finally:
+        if temp_stage_ctx is not None:
+            temp_stage_ctx.cleanup()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='action', required=True)
@@ -121,6 +523,38 @@ def main():
         s.add_argument('--repo', action='append', required=True)
         s.add_argument('--dest', type=Path, required=True)
         s.add_argument('--dependencies', action='store_true')
+
+    st = sub.add_parser('stage-rpm', help='Non-root RPM extraction and COMOS-PKG payload staging')
+    st.add_argument('--rpm', type=Path, action='append', default=[])
+    st.add_argument('--acq-dir', type=Path, action='append', default=[])
+    st.add_argument('--dest', type=Path, required=True)
+    st.add_argument('--keep-docs', action='store_true')
+    st.add_argument('--max-files', type=int, default=128)
+
+    for action in ('pipeline', 'pack-staged'):
+        pl = sub.add_parser(action, help='Stage (optional) -> ELF/GLIBC admit -> pack -> optional repo-index')
+        pl.add_argument('--src', type=Path, default=None)
+        pl.add_argument('--rpm', type=Path, action='append', default=[])
+        pl.add_argument('--acq-dir', type=Path, action='append', default=[])
+        pl.add_argument('--keep-docs', action='store_true')
+        pl.add_argument('--max-files', type=int, default=128)
+        pl.add_argument('--manifest', type=Path, default=None)
+        pl.add_argument('--name', default=None)
+        pl.add_argument('--version', default=None)
+        pl.add_argument('--signer', default=None)
+        pl.add_argument('--arch', default=None)
+        pl.add_argument('--abi', default='comos-abi-1')
+        pl.add_argument('--role', default='shared', choices=('shared', 'workstation', 'server'))
+        pl.add_argument('--category', default='tool')
+        pl.add_argument('--license', default='GPL-3.0-or-later')
+        pl.add_argument('--export', action='append', default=[])
+        pl.add_argument('--key', type=Path, required=True)
+        pl.add_argument('--out', type=Path, required=True)
+        pl.add_argument('--rootfs', type=Path, default=None)
+        pl.add_argument('--libc', type=Path, default=None)
+        pl.add_argument('--repo-dir', type=Path, default=None)
+        pl.add_argument('--trust-dir', type=Path, default=None)
+
     a = p.parse_args()
     try:
         unprivileged()
@@ -129,8 +563,12 @@ def main():
         elif a.action == 'plan-dnf':
             out = {'schema': SCHEMA, 'argv': dnf_plan(a.name, a.release, a.repo,
                    a.dest, a.dependencies), 'executed': False, 'activation': 'FORBIDDEN'}
-        else:
+        elif a.action == 'download-dnf':
             out = download(a)
+        elif a.action == 'stage-rpm':
+            out = stage_rpm(a.rpm, a.acq_dir, a.dest, keep_docs=a.keep_docs, max_files=a.max_files)
+        else:
+            out = run_pipeline(a)
         print(json.dumps(out, ensure_ascii=True, indent=2))
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

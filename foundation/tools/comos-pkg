@@ -14,6 +14,7 @@ if not LIB_DIR.is_dir():
     LIB_DIR = Path('/usr/lib/comos')
 sys.path.insert(0, str(LIB_DIR))
 
+from elf_closure import AdmissionError, admit_payload
 from pkg_manager import (
     DEFAULT_ABI,
     DEFAULT_ARCH,
@@ -22,9 +23,11 @@ from pkg_manager import (
     build_repo_index,
     default_pkg_root,
     default_trust_dir,
+    fetch_remote_package,
     init_store,
     keygen,
     pack_package,
+    repo_list,
     verify_package,
 )
 
@@ -40,58 +43,97 @@ def profile_role():
     return roles[0]
 
 
+def _make_common_parser(include_abi: bool = True) -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument('--pkg-root', type=Path, default=argparse.SUPPRESS)
+    common.add_argument('--trust-dir', type=Path, default=argparse.SUPPRESS)
+    if include_abi:
+        common.add_argument('--abi', default=argparse.SUPPRESS)
+    common.add_argument('--arch', default=argparse.SUPPRESS)
+    common.add_argument('--role', choices=('shared', 'workstation', 'server'), default=argparse.SUPPRESS)
+    common.add_argument('--rootfs', type=Path, default=argparse.SUPPRESS)
+    common.add_argument('--libc', type=Path, default=argparse.SUPPRESS)
+    return common
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog='comos-pkg', description='COMOS-PKG package and extension manager')
-    parser.add_argument('--pkg-root', type=Path)
-    parser.add_argument('--trust-dir', type=Path)
+    parser.add_argument('--pkg-root', type=Path, default=None)
+    parser.add_argument('--trust-dir', type=Path, default=None)
     parser.add_argument('--abi', default=None)
     parser.add_argument('--arch', default=DEFAULT_ARCH)
     parser.add_argument('--role', default=profile_role(), choices=('shared', 'workstation', 'server'))
+    parser.add_argument('--rootfs', type=Path, default=None)
+    parser.add_argument('--libc', type=Path, default=None)
+
+    common = _make_common_parser(include_abi=True)
+    common_init = _make_common_parser(include_abi=False)
     sub = parser.add_subparsers(dest='cmd', required=True)
 
-    p_init = sub.add_parser('init', help='Initialize a private package store with a pinned Ed25519 key')
+    p_init = sub.add_parser('init', parents=[common_init], help='Initialize a private package store with a pinned Ed25519 key')
     p_init.add_argument('--key', type=Path, required=True)
     p_init.add_argument('--signer', required=True)
     p_init.add_argument('--abi', dest='init_abi', default=DEFAULT_ABI)
 
-    p_kg = sub.add_parser('keygen', help='Generate Ed25519 signing keypair via OpenSSL')
+    p_kg = sub.add_parser('keygen', parents=[common], help='Generate Ed25519 signing keypair via OpenSSL')
     p_kg.add_argument('signer')
     p_kg.add_argument('--out-dir', type=Path, required=True)
 
-    p_pk = sub.add_parser('pack', help='Pack and sign a .comos-pkg.tar from source directory')
+    p_ad = sub.add_parser('admit-check', parents=[common], help='Validate payload ELF binaries and GLIBC symbol ceiling')
+    p_ad.add_argument('payload_dir', type=Path)
+
+    p_pk = sub.add_parser('pack', parents=[common], help='Pack and sign a .comos-pkg.tar from source directory')
     p_pk.add_argument('--manifest', type=Path, required=True)
     p_pk.add_argument('--src', type=Path, required=True)
     p_pk.add_argument('--key', type=Path, required=True)
     p_pk.add_argument('--out', type=Path, required=True)
 
-    p_vf = sub.add_parser('verify', help='Verify package archive, Ed25519 signature, SHA-256, and ABI')
+    p_vf = sub.add_parser('verify', parents=[common], help='Verify package archive, Ed25519 signature, SHA-256, and ABI')
     p_vf.add_argument('package', type=Path)
 
-    p_vi = sub.add_parser('verify-installed', help='Verify installed store object integrity and signature')
+    p_vi = sub.add_parser('verify-installed', parents=[common], help='Verify installed store object integrity and signature')
     p_vi.add_argument('store_id')
 
-    p_in = sub.add_parser('install', help='Verify and install without activation by default')
+    p_in = sub.add_parser('install', parents=[common], help='Verify and install without activation by default')
     p_in.add_argument('package', type=Path)
     activation = p_in.add_mutually_exclusive_group()
     activation.add_argument('--activate', dest='activate', action='store_true')
     activation.add_argument('--no-activate', dest='activate', action='store_false')
     p_in.set_defaults(activate=False)
 
-    p_ac = sub.add_parser('activate', help='Activate an installed store_id in a new generation')
+    p_ac = sub.add_parser('activate', parents=[common], help='Activate an installed store_id in a new generation')
     p_ac.add_argument('store_id')
 
-    p_de = sub.add_parser('deactivate', help='Deactivate a package by name in a new generation')
+    p_de = sub.add_parser('deactivate', parents=[common], help='Deactivate a package by name in a new generation')
     p_de.add_argument('name')
 
-    p_rb = sub.add_parser('rollback', help='Create a new generation restoring a previous generation')
+    p_rb = sub.add_parser('rollback', parents=[common], help='Create a new generation restoring a previous generation')
     p_rb.add_argument('generation', nargs='?', type=int)
 
-    sub.add_parser('status', help='Show package store and active generation status')
-    sub.add_parser('list', help='List installed packages')
-    sub.add_parser('generations', help='List package generations')
+    sub.add_parser('status', parents=[common], help='Show package store and active generation status')
+    sub.add_parser('list', parents=[common], help='List installed packages')
+    sub.add_parser('generations', parents=[common], help='List package generations')
 
-    p_ri = sub.add_parser('repo-index', help='Verify local repo packages and emit index.json')
+    p_ri = sub.add_parser('repo-index', parents=[common], help='Verify local repo packages and emit index.json')
     p_ri.add_argument('repo_dir', type=Path)
+
+    p_rl = sub.add_parser('repo-list', parents=[common], help='Fetch and inspect remote repository index.json')
+    p_rl.add_argument('repo_url')
+
+    p_fe = sub.add_parser('fetch', parents=[common], help='Fetch and verify a signed package from a remote repository')
+    p_fe.add_argument('repo_url')
+    p_fe.add_argument('name')
+    p_fe.add_argument('--version', default=None)
+    p_fe.add_argument('--dest', type=Path, required=True)
+
+    p_ir = sub.add_parser('install-remote', parents=[common], help='Fetch, verify, and install a package from a remote repository')
+    p_ir.add_argument('repo_url')
+    p_ir.add_argument('name')
+    p_ir.add_argument('--version', default=None)
+    ir_act = p_ir.add_mutually_exclusive_group()
+    ir_act.add_argument('--activate', dest='activate', action='store_true')
+    ir_act.add_argument('--no-activate', dest='activate', action='store_false')
+    p_ir.set_defaults(activate=False)
 
     args = parser.parse_args()
     pkg_root = args.pkg_root or default_pkg_root()
@@ -102,11 +144,21 @@ def main() -> int:
             out = init_store(pkg_root, args.key, args.signer, abi=args.init_abi)
         elif args.cmd == 'keygen':
             out = keygen(args.signer, args.out_dir)
+        elif args.cmd == 'admit-check':
+            out = admit_payload(args.payload_dir, rootfs=args.rootfs, libc_path=args.libc)
         elif args.cmd == 'pack':
             meta = json.loads(args.manifest.read_text(encoding='utf-8'))
-            out = pack_package(meta, args.src, args.key, args.out)
+            out = pack_package(meta, args.src, args.key, args.out, rootfs=args.rootfs, libc_path=args.libc)
         else:
-            store = PkgStore(pkg_root, trust_dir=trust_dir, abi=args.abi, arch=args.arch, role=args.role)
+            store = PkgStore(
+                pkg_root,
+                trust_dir=trust_dir,
+                abi=args.abi,
+                arch=args.arch,
+                role=args.role,
+                rootfs=args.rootfs,
+                libc_path=args.libc,
+            )
             if args.cmd == 'verify':
                 man, _, _, _ = verify_package(
                     args.package,
@@ -114,13 +166,15 @@ def main() -> int:
                     expect_abi=store.abi,
                     expect_arch=args.arch,
                     expect_role=args.role,
+                    rootfs=args.rootfs,
+                    libc_path=args.libc,
                 )
                 out = {'verified': True, 'manifest': man}
             elif args.cmd == 'verify-installed':
                 man = store.verify_installed(args.store_id)
                 out = {'verified': True, 'store_id': args.store_id, 'manifest': man}
             elif args.cmd == 'install':
-                out = store.install(args.package, activate=args.activate)
+                out = store.install(args.package, activate=args.activate, rootfs=args.rootfs, libc_path=args.libc)
             elif args.cmd == 'activate':
                 out = store.activate(args.store_id)
             elif args.cmd == 'deactivate':
@@ -140,11 +194,46 @@ def main() -> int:
                     expect_abi=store.abi,
                     expect_arch=args.arch,
                     expect_role=args.role,
+                    rootfs=args.rootfs,
+                    libc_path=args.libc,
+                )
+            elif args.cmd == 'repo-list':
+                out = repo_list(
+                    args.repo_url,
+                    expect_abi=store.abi,
+                    expect_arch=args.arch,
+                    expect_role=args.role,
+                )
+            elif args.cmd == 'fetch':
+                out = fetch_remote_package(
+                    args.repo_url,
+                    args.name,
+                    args.dest,
+                    trust_dir,
+                    version=args.version,
+                    expect_abi=store.abi,
+                    expect_arch=args.arch,
+                    expect_role=args.role,
+                    rootfs=args.rootfs,
+                    libc_path=args.libc,
+                )
+            elif args.cmd == 'install-remote':
+                out = store.install_remote(
+                    args.repo_url,
+                    args.name,
+                    version=args.version,
+                    activate=args.activate,
+                    rootfs=args.rootfs,
+                    libc_path=args.libc,
                 )
             else:
                 return 2
         print(json.dumps(out, indent=2, ensure_ascii=True))
         return 0
+    except AdmissionError as exc:
+        print(f'comos-pkg: {exc}', file=sys.stderr)
+        print(json.dumps(exc.report, indent=2, ensure_ascii=True), file=sys.stderr)
+        return 1
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f'comos-pkg: {exc}', file=sys.stderr)
         return 1

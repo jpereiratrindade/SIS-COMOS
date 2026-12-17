@@ -3,6 +3,39 @@
 # Read-only status summary for COMOS-W / COMOS-S operational diagnostics.
 set -eu
 
+JSON_MODE=0
+REQUIRE_NTP_SYNC=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --json) JSON_MODE=1 ;;
+        --require-ntp-sync) REQUIRE_NTP_SYNC=1 ;;
+        -h|--help)
+            printf 'Usage: comos-status [--json] [--require-ntp-sync]\n'
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$arg" >&2
+            exit 2
+            ;;
+    esac
+done
+
+OBSERVE_BIN=""
+if [ -x /usr/bin/comos-observe ]; then
+    OBSERVE_BIN=/usr/bin/comos-observe
+elif command -v comos-observe >/dev/null 2>&1; then
+    OBSERVE_BIN=$(command -v comos-observe)
+fi
+
+if [ "$JSON_MODE" -eq 1 ]; then
+    [ -n "$OBSERVE_BIN" ] || { printf '{"healthy":false,"status":"degraded","issues":["comos-observe-missing"]}\n'; exit 1; }
+    if [ "$REQUIRE_NTP_SYNC" -eq 1 ]; then
+        exec "$OBSERVE_BIN" --json --require-ntp-sync
+    fi
+    exec "$OBSERVE_BIN" --json
+fi
+
 printf '=== /etc/os-release ===\n'
 if [ -r /etc/os-release ]; then
     cat /etc/os-release
@@ -14,6 +47,22 @@ cat /proc/uptime
 printf '=== server (recorded startup and DHCP state) ===\n'
 if command -v comos-server >/dev/null 2>&1; then
     comos-server status || printf 'STATE=UNAVAILABLE\nCAUSE=server-status-failed\n'
+fi
+
+printf '=== ntp ===\n'
+if command -v chronyc >/dev/null 2>&1; then
+    chronyc tracking || printf 'STATE=UNAVAILABLE\nCAUSE=chronyc-tracking-failed\n'
+    chronyc sources || :
+else
+    printf 'chronyc: absent\n'
+fi
+
+printf '=== generation ===\n'
+if [ -r /proc/cmdline ]; then
+    cat /proc/cmdline
+fi
+if [ -r /run/comos/generation.state ]; then
+    cat /run/comos/generation.state
 fi
 
 printf '=== network (observed) ===\n'
@@ -30,8 +79,8 @@ for tool in git cc gcc c++ g++ make cmake python3 curl; do
     if command -v "$tool" >/dev/null 2>&1; then command -v "$tool"; else printf '%s: absent\n' "$tool"; fi
 done
 
-printf '=== mounts (/ and /data) ===\n'
-awk '$2 == "/" || $2 == "/data" { print $1, $2, $3, $4 }' /proc/mounts
+printf '=== mounts (/, /data, /var/log, /opt/comos-dev) ===\n'
+awk '$2 == "/" || $2 == "/data" || $2 == "/var/log" || $2 == "/opt/comos-dev" { print $1, $2, $3, $4 }' /proc/mounts
 
 printf '=== /run/comos/storage.state ===\n'
 if [ -r /run/comos/storage.state ]; then
@@ -53,3 +102,17 @@ if [ -r /run/comos/devarea.state ]; then
 else
     printf 'STATE=UNAVAILABLE\nCAUSE=state-file-missing\n'
 fi
+
+printf '=== health ===\n'
+rc=0
+if [ -n "$OBSERVE_BIN" ]; then
+    if [ "$REQUIRE_NTP_SYNC" -eq 1 ]; then
+        "$OBSERVE_BIN" --json --require-ntp-sync || rc=$?
+    else
+        "$OBSERVE_BIN" --json || rc=$?
+    fi
+else
+    printf '{"healthy":false,"status":"degraded","issues":["comos-observe-missing"]}\n'
+    rc=1
+fi
+exit "$rc"

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "e2e-infra",
+    "exit_code": 0
+  },
+  {
+    "name": "pkg-admission",
+    "exit_code": 0
+  },
+  {
+    "name": "pkg-repo",
+    "exit_code": 0
+  },
+  {
+    "name": "m1-server-ops",
+    "exit_code": 0
+  },
+  {
+    "name": "comos-w-readiness",
+    "exit_code": 0
+  },
+  {
+    "name": "ab-migration",
+    "exit_code": 0
+  },
+  {
+    "name": "native-sdk-e2e",
+    "exit_code": 0
+  }
+]

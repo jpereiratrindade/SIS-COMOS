@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+case "${1:-}" in
+start)
+    python3 -B /usr/lib/comos/system_ab.py confirm && exit 0
+    if [ -f /etc/comos/ab.json ] && grep -qw comos.trial=1 /proc/cmdline; then
+        echo 'COMOS_AB_HEALTH_FAILED: rebooting to confirmed slot'
+        sync
+        reboot -f
+    fi
+    exit 1
+    ;;
+stop) exit 0 ;;
+*) exit 2 ;;
+esac

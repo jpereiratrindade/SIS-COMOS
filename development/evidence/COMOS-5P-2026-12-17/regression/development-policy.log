@@ -1,0 +1,8 @@
+test_data_alias_and_wrong_owner_refused (__main__.Development.test_data_alias_and_wrong_owner_refused) ... ok
+test_explicit_separate_operator_area_is_accepted (__main__.Development.test_explicit_separate_operator_area_is_accepted) ... ok
+test_kernel_cannot_override_or_duplicate_sealed_authority (__main__.Development.test_kernel_cannot_override_or_duplicate_sealed_authority) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

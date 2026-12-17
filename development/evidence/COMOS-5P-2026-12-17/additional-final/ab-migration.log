@@ -1,0 +1,10 @@
+test_apply_is_confined_and_rollback_preserves_original_and_data (__main__.Migration.test_apply_is_confined_and_rollback_preserves_original_and_data) ... ok
+test_overlapping_layout_and_symlink_destination_refused (__main__.Migration.test_overlapping_layout_and_symlink_destination_refused) ... ok
+test_preflight_has_no_writes (__main__.Migration.test_preflight_has_no_writes) ... ok
+test_tampered_manifest_artifact_and_source_refused (__main__.Migration.test_tampered_manifest_artifact_and_source_refused) ... ok
+test_wrong_authority_and_physical_mode_refused (__main__.Migration.test_wrong_authority_and_physical_mode_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.099s
+
+OK

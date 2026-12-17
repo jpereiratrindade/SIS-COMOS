@@ -28,6 +28,10 @@
           "targets": [
             "toolchain",
             "busybox",
+            "python3",
+            "ncurses",
+            "kbd",
+            "chrony",
             "openssh",
             "nftables",
             "grub2",
@@ -50,6 +54,10 @@
       "artifacts": [
         "target/usr/sbin/sshd",
         "target/usr/sbin/nft",
+        "target/usr/sbin/chronyd",
+        "target/usr/bin/chronyc",
+        "target/usr/bin/loadkeys",
+        "target/usr/bin/tput",
         "target/bin/busybox",
         "images/efi-part/EFI/BOOT/bootx64.efi",
         "target/usr/bin/git",
@@ -82,6 +90,10 @@
           "entries": [
             "/usr/sbin/sshd",
             "/usr/sbin/nft",
+            "/usr/sbin/chronyd",
+            "/usr/bin/chronyc",
+            "/usr/bin/loadkeys",
+            "/usr/bin/tput",
             "/usr/bin/git",
             "/usr/bin/cmake",
             "/usr/bin/curl",
@@ -135,9 +147,14 @@
         "foundation/python/dev_workspace.py",
         "foundation/tools/comos-pkg",
         "foundation/tools/comos-cdk",
+        "foundation/tools/comos-observe.rs",
         "package/comos-core/src/*",
         "board/comos-common/*",
-        "board/comos-common/rootfs/*"
+        "board/comos-common/rootfs/*",
+        "foundation/python/elf_closure.py",
+        "foundation/python/pkg_repo.py",
+        "foundation/tools/comos-pkg-repo",
+        "package/comos-pkg/S60comos-pkg-repo"
       ],
       "depends_on": [
         "base-packages"
@@ -164,10 +181,15 @@
       ],
       "artifacts": [
         "target/usr/bin/comos-core",
+        "target/usr/bin/comos-observe",
         "target/usr/bin/comos-pkg",
         "target/usr/bin/comos-cdk",
         "target/usr/lib/comos/pkg_manager.py",
-        "target/usr/lib/comos/dev_workspace.py"
+        "target/usr/lib/comos/dev_workspace.py",
+        "target/usr/bin/comos-pkg-repo",
+        "target/usr/lib/comos/elf_closure.py",
+        "target/usr/lib/comos/pkg_repo.py",
+        "target/etc/init.d/S60comos-pkg-repo"
       ],
       "authority": "host-only; no activation",
       "failure": "fail closed; no successful receipt on failure",
@@ -181,7 +203,8 @@
         {
           "kind": "elf-closure",
           "entries": [
-            "/usr/bin/comos-core"
+            "/usr/bin/comos-core",
+            "/usr/bin/comos-observe"
           ]
         }
       ]
@@ -192,7 +215,9 @@
         "foundation/python/server_runtime.py",
         "foundation/python/system_generations.py",
         "board/comos-s-development/*",
-        "build/comos-s-exp02-inputs/overlay/*"
+        "build/comos-s-exp02-inputs/overlay/*",
+        "foundation/python/server_roles.py",
+        "foundation/python/system_ab.py"
       ],
       "depends_on": [],
       "operations": [
@@ -264,6 +289,51 @@
               "source": "board/comos-s-physical/rootfs-overlay/etc/default/syslogd",
               "target": "etc/default/syslogd",
               "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/chrony.conf",
+              "target": "etc/chrony.conf",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/init.d/S05keymap",
+              "target": "etc/init.d/S05keymap",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/init.d/S36comos-log",
+              "target": "etc/init.d/S36comos-log",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/init.d/S49chronyd",
+              "target": "etc/init.d/S49chronyd",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/usr/share/keymaps/br-abnt2.bmap",
+              "target": "usr/share/keymaps/br-abnt2.bmap",
+              "mode": "0644"
+            },
+            {
+              "source": "foundation/python/server_roles.py",
+              "target": "usr/lib/comos/server_roles.py",
+              "mode": "0644"
+            },
+            {
+              "source": "foundation/python/system_ab.py",
+              "target": "usr/lib/comos/system_ab.py",
+              "mode": "0644"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/init.d/S37comos-roles",
+              "target": "etc/init.d/S37comos-roles",
+              "mode": "0755"
+            },
+            {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/init.d/S99comos-ab-confirm",
+              "target": "etc/init.d/S99comos-ab-confirm",
+              "mode": "0755"
             }
           ]
         }

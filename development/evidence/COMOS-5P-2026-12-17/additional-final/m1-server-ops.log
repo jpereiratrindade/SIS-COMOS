@@ -1,0 +1,11 @@
+test_comos_observe_cli_and_comos_status_delegation (__main__.M1ServerOpsTests.test_comos_observe_cli_and_comos_status_delegation) ... ok
+test_contracts_include_m1_packages_and_artifacts (__main__.M1ServerOpsTests.test_contracts_include_m1_packages_and_artifacts) ... ok
+test_defconfigs_enable_m1_features_and_pass_policy (__main__.M1ServerOpsTests.test_defconfigs_enable_m1_features_and_pass_policy) ... ok
+test_kernel_fragment_enables_vfat_and_nls (__main__.M1ServerOpsTests.test_kernel_fragment_enables_vfat_and_nls) ... ok
+test_overlay_keymap_chrony_syslog_and_script_syntax (__main__.M1ServerOpsTests.test_overlay_keymap_chrony_syslog_and_script_syntax) ... ok
+test_s36comos_log_and_s49chronyd_recovery_and_persistence_in_mountns (__main__.M1ServerOpsTests.test_s36comos_log_and_s49chronyd_recovery_and_persistence_in_mountns) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.708s
+
+OK

@@ -1,0 +1,143 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# SysV init script for the official read-only COMOS-PKG HTTP repository server.
+
+DAEMON=/usr/bin/python3
+SCRIPT=/usr/bin/comos-pkg-repo
+PIDFILE=/run/comos/pkg-repo.pid
+
+COMOS_PKG_REPO_ENABLED=auto
+COMOS_PKG_REPO_ROOT=/data/pkg-repo
+COMOS_PKG_REPO_BIND=0.0.0.0
+COMOS_PKG_REPO_PORT=8080
+COMOS_PKG_REPO_LOG=/data/log/comos-pkg-repo.log
+
+[ -r /etc/default/comos-pkg-repo ] && . /etc/default/comos-pkg-repo
+
+is_recovery_mode() {
+	[ -r /proc/cmdline ] && grep -qw 'comos.mode=recovery' /proc/cmdline
+}
+
+is_running() {
+	[ -r "$PIDFILE" ] || return 1
+	pid=$(cat "$PIDFILE" 2>/dev/null) || return 1
+	case "$pid" in
+		''|*[!0-9]*) return 1 ;;
+	esac
+	kill -0 "$pid" 2>/dev/null || return 1
+	if [ -r "/proc/$pid/cmdline" ]; then
+		tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'comos-pkg-repo' || return 1
+	fi
+	return 0
+}
+
+start() {
+	if is_recovery_mode; then
+		echo "comos-pkg-repo: skipping in recovery mode"
+		return 0
+	fi
+	case "$COMOS_PKG_REPO_ENABLED" in
+		no|false|0)
+			echo "comos-pkg-repo: disabled"
+			return 0
+			;;
+		auto)
+			if [ ! -d "$COMOS_PKG_REPO_ROOT" ] || [ ! -f "$COMOS_PKG_REPO_ROOT/index.json" ]; then
+				echo "comos-pkg-repo: $COMOS_PKG_REPO_ROOT/index.json absent; skipping"
+				return 0
+			fi
+			;;
+		yes|true|1)
+			if [ ! -d "$COMOS_PKG_REPO_ROOT" ]; then
+				echo "comos-pkg-repo: repo root $COMOS_PKG_REPO_ROOT missing" >&2
+				return 1
+			fi
+			;;
+		*)
+			echo "comos-pkg-repo: invalid COMOS_PKG_REPO_ENABLED=$COMOS_PKG_REPO_ENABLED" >&2
+			return 1
+			;;
+	esac
+
+	if [ ! -x "$DAEMON" ] || [ ! -x "$SCRIPT" ]; then
+		echo "comos-pkg-repo: daemon or script missing" >&2
+		return 1
+	fi
+
+	if is_running; then
+		echo "comos-pkg-repo: already running"
+		return 0
+	fi
+
+	mkdir -p /run/comos
+	LOG_ARG=""
+	LOG_DIR=$(dirname "$COMOS_PKG_REPO_LOG")
+	if [ -d "$LOG_DIR" ] && [ -w "$LOG_DIR" ]; then
+		LOG_ARG="--log-file $COMOS_PKG_REPO_LOG"
+	fi
+
+	printf "Starting comos-pkg-repo: "
+	# shellcheck disable=SC2086
+	start-stop-daemon --start --background --make-pidfile --pidfile "$PIDFILE" \
+		--exec "$DAEMON" -- "$SCRIPT" \
+		--bind "$COMOS_PKG_REPO_BIND" \
+		--port "$COMOS_PKG_REPO_PORT" \
+		--root "$COMOS_PKG_REPO_ROOT" \
+		--user comoss \
+		$LOG_ARG
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+stop() {
+	printf "Stopping comos-pkg-repo: "
+	start-stop-daemon --stop --oknodo --pidfile "$PIDFILE" --exec "$DAEMON"
+	status=$?
+	i=0
+	while [ "$i" -lt 20 ]; do
+		is_running || break
+		sleep 0.1
+		i=$((i + 1))
+	done
+	rm -f "$PIDFILE"
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+status_cmd() {
+	if is_running; then
+		echo "comos-pkg-repo is running (pid $(cat "$PIDFILE"))"
+		return 0
+	fi
+	echo "comos-pkg-repo is stopped"
+	return 3
+}
+
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	restart|reload)
+		stop
+		start
+		;;
+	status)
+		status_cmd
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}" >&2
+		exit 1
+		;;
+esac

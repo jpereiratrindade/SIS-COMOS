@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import json
 import os
+import pwd
 import re
 import secrets
 import shutil
@@ -31,6 +32,10 @@ def default_dev_root() -> Path:
             raise ValueError('COMOS_W_DEV_ROOT must be an absolute path')
         return p
     opt_root = Path('/opt/comos-dev')
+    personal = opt_root / 'users' / pwd.getpwuid(os.getuid()).pw_name
+    if (os.path.ismount(opt_root) and not personal.is_symlink() and (personal / 'projects').is_dir()
+            and os.access(personal / 'projects', os.W_OK | os.X_OK)):
+        return personal
     projects = opt_root / 'projects'
     if (os.path.ismount(opt_root) and projects.is_dir() and not projects.is_symlink()
             and os.access(projects, os.W_OK | os.X_OK)):
@@ -286,6 +291,7 @@ def _augmented_path(dev_root: Path) -> str:
 
 def probe_toolchains(dev_root: Path) -> dict:
     search_path = _augmented_path(dev_root)
+    probe_env = dict(os.environ, PATH=search_path)
     result = {}
     for tool in DEV_TOOLS:
         resolved = shutil.which(tool, path=search_path)
@@ -302,6 +308,7 @@ def probe_toolchains(dev_root: Path) -> dict:
                 text=True,
                 timeout=2,
                 stdin=subprocess.DEVNULL,
+                env=probe_env,
             )
             combined = (proc.stdout or proc.stderr or '').splitlines()
             if combined:
@@ -313,13 +320,169 @@ def probe_toolchains(dev_root: Path) -> dict:
     return result
 
 
-def is_dev_root_executable(dev_root: Path) -> bool:
+def is_dev_root_writable(dev_root: Path) -> bool:
     try:
-        st = os.statvfs(dev_root)
-        st_noexec = getattr(os, 'ST_NOEXEC', 8)
-        return not bool(st.f_flag & st_noexec)
+        if os.path.islink(dev_root) or not dev_root.is_dir():
+            return False
+        if os.access(dev_root, os.W_OK | os.X_OK):
+            return True
+        projects = dev_root / 'projects'
+        return not os.path.islink(projects) and projects.is_dir() and os.access(projects, os.W_OK | os.X_OK)
     except OSError:
         return False
+
+
+def is_dev_root_executable(dev_root: Path) -> bool:
+    try:
+        if os.path.islink(dev_root) or not dev_root.is_dir():
+            return False
+        st = os.statvfs(dev_root)
+        st_noexec = getattr(os, 'ST_NOEXEC', 8)
+        st_rdonly = getattr(os, 'ST_RDONLY', 1)
+        return not bool(st.f_flag & (st_noexec | st_rdonly))
+    except OSError:
+        return False
+
+
+def _probe_cli_tool(name: str, args: list[str], search_path: str) -> dict:
+    resolved = shutil.which(name, path=search_path)
+    if not resolved:
+        return {'status': 'absent', 'path': None, 'version': None}
+    version = None
+    usable = False
+    try:
+        proc = subprocess.run(
+            [resolved, *args],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            stdin=subprocess.DEVNULL,
+            env=dict(os.environ, PATH=search_path),
+        )
+        combined = (proc.stdout or proc.stderr or '').splitlines()
+        if combined:
+            version = combined[0].strip()[:120]
+        usable = proc.returncode == 0 and version is not None
+    except (OSError, subprocess.SubprocessError):
+        version = None
+    return {'status': 'available' if usable else 'unusable', 'path': resolved, 'version': version}
+
+
+def probe_pkg_store_readiness(dev_root: Path, pkg_root: Path | None = None) -> dict:
+    """Strictly read-only readiness probe for COMOS-PKG store and prerequisites."""
+    search_path = _augmented_path(dev_root)
+    comos_pkg = _probe_cli_tool('comos-pkg', ['--help'], search_path)
+    openssl = _probe_cli_tool('openssl', ['version'], search_path)
+
+    resolved_pkg_root: Path | None = None
+    invalid_reason = None
+    if pkg_root is not None:
+        p = Path(pkg_root)
+        if not p.is_absolute():
+            invalid_reason = 'pkg_root must be an absolute path'
+        else:
+            resolved_pkg_root = p
+    else:
+        env_pkg_root = os.environ.get('COMOS_PKG_ROOT')
+        if env_pkg_root is not None and env_pkg_root != '':
+            p = Path(env_pkg_root)
+            if not p.is_absolute():
+                invalid_reason = 'COMOS_PKG_ROOT must be an absolute path'
+            else:
+                resolved_pkg_root = p
+        else:
+            home_dev = Path.home() / 'comos-dev'
+            try:
+                is_home_dev = (dev_root == home_dev) or (dev_root.resolve() == home_dev.resolve())
+            except OSError:
+                is_home_dev = (dev_root == home_dev)
+            if is_home_dev:
+                resolved_pkg_root = Path.home() / 'comos-pkg'
+            else:
+                resolved_pkg_root = dev_root / 'packages' / 'user-store'
+
+    result = {
+        'ready': False,
+        'pkg_root': str(resolved_pkg_root) if resolved_pkg_root is not None else '',
+        'comos_pkg': comos_pkg,
+        'openssl': openssl,
+        'writable': False,
+        'executable': False,
+        'initialized': False,
+        'trusted_keys': 0,
+        'reason': '',
+    }
+    if invalid_reason is not None or resolved_pkg_root is None:
+        result['reason'] = invalid_reason or 'invalid pkg_root'
+        return result
+
+    st_noexec = getattr(os, 'ST_NOEXEC', 8)
+    st_rdonly = getattr(os, 'ST_RDONLY', 1)
+    pkg_path = resolved_pkg_root
+
+    try:
+        if os.path.lexists(pkg_path):
+            if os.path.islink(pkg_path):
+                result['reason'] = 'package store path must not be a symlink'
+                return result
+            if not pkg_path.is_dir():
+                result['reason'] = 'package store path is not a directory'
+                return result
+            probe_target = pkg_path
+        else:
+            parent = pkg_path.parent
+            if not os.path.lexists(parent):
+                result['reason'] = 'package store parent directory does not exist'
+                return result
+            if os.path.islink(parent) or not parent.is_dir():
+                result['reason'] = 'package store parent must be a non-symlink directory'
+                return result
+            probe_target = parent
+
+        st = os.statvfs(probe_target)
+        executable = not bool(st.f_flag & (st_noexec | st_rdonly))
+        writable = executable and os.access(probe_target, os.W_OK | os.X_OK)
+        result['executable'] = executable
+        result['writable'] = writable
+
+        if os.path.lexists(pkg_path):
+            marker_names = ('store', 'generations', 'trust', 'abi')
+            if any(os.path.lexists(pkg_path / m) for m in marker_names):
+                for d in ('store', 'generations', 'trust'):
+                    sub = pkg_path / d
+                    if not os.path.lexists(sub) or os.path.islink(sub) or not sub.is_dir():
+                        result['reason'] = f'invalid or missing store directory: {d}'
+                        return result
+                abi_path = pkg_path / 'abi'
+                if os.path.lexists(abi_path) and (os.path.islink(abi_path) or not abi_path.is_file()):
+                    result['reason'] = 'invalid store abi file'
+                    return result
+                trusted_keys = 0
+                for key_path in (pkg_path / 'trust').iterdir():
+                    if key_path.name.endswith('.pub.pem') and not os.path.islink(key_path) and key_path.is_file():
+                        trusted_keys += 1
+                result['initialized'] = True
+                result['trusted_keys'] = trusted_keys
+    except OSError as exc:
+        result['reason'] = f'package store probe failed: {exc}'
+        return result
+
+    if comos_pkg['status'] != 'available':
+        result['reason'] = f"comos-pkg {comos_pkg['status']}"
+        return result
+    if openssl['status'] != 'available':
+        result['reason'] = f"openssl {openssl['status']}"
+        return result
+    if not result['executable']:
+        result['reason'] = 'package store volume is noexec or read-only'
+        return result
+    if not result['writable']:
+        result['reason'] = 'package store is not writable'
+        return result
+
+    result['ready'] = True
+    result['reason'] = 'ready' if result['initialized'] else 'ready (uninitialized store)'
+    return result
 
 
 class _TrackedRun:

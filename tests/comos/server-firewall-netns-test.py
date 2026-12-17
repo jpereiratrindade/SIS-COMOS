@@ -49,5 +49,16 @@ class Firewall(unittest.TestCase):
         self.assertEqual(len(rules),2)
         self.assertNotIn('dport',json.dumps(rules));self.assertNotIn('established',json.dumps(rules))
 
+    def test_repository_rule_preserves_ssh_and_closed_policy(self):
+        config = self.config()
+        config['repository'] = {'enabled': True, 'port': 8080}
+        server_runtime.validate(config)
+        result = self.apply(config)
+        rules = [x['rule'] for x in result['nftables'] if 'rule' in x]
+        self.assertEqual(len(rules), 6)
+        self.assertIn('8080', json.dumps(rules))
+        self.assertIn('22', json.dumps(rules))
+        self.apply(config, closed=True)
+
 
 if __name__=='__main__':unittest.main(verbosity=2)

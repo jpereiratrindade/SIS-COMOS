@@ -1,0 +1,9 @@
+{
+  "schema": "comos.root.snapshot.v1",
+  "source": "169:/dev/sdb2",
+  "bytes": 1610612736,
+  "sha256": "e41d0640ec0c63884e753a228419f1de38e093e81b865c74278a7366dc187f9c",
+  "read_only": true,
+  "independent_readback": true,
+  "private_snapshot": true
+}

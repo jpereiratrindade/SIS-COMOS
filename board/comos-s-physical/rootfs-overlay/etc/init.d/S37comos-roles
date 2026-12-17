@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+case "${1:-}" in
+start) python3 -B /usr/lib/comos/server_roles.py ;;
+stop) exit 0 ;;
+*) exit 2 ;;
+esac

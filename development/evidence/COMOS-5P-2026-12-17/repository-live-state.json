@@ -1,0 +1,14 @@
+{
+  "schema": "comos.pkg.repo.trial.v1",
+  "state": "RUNNING",
+  "pid": 1044,
+  "uid": 1000,
+  "port": 8080,
+  "package_count": 2,
+  "reboot_persistent": false,
+  "root_modified": false,
+  "management_cidrs": [
+    "10.163.80.0/24",
+    "10.0.2.0/24"
+  ]
+}

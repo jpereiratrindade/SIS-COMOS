@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "sdk_source": "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/output/qemu-x86_64-comos-s-shared/host/opt/ext-toolchain",
+  "sdk_digest": "e9d3a7070478d7f83bfce9423daec1da702c1c6a799a7e6a7305a38089403103",
+  "rootfs": "/run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/output/qemu-x86_64-comos-s-shared/target",
+  "store_id": "sh-hello-0.1.0-7f6457a88a9d",
+  "installed_bin": "/tmp/comos-selfhost-sdk-ejup6_ah/dev_root/packages/user-store/current/bin/sh-hello",
+  "binary_output": "SH_HELLO_OK mode=--installed exe=sh-hello",
+  "self_hosting_ready_before_init": true,
+  "self_hosting_ready_after_init": true,
+  "trusted_keys": 1
+}
