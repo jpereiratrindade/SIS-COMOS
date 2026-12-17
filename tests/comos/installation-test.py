@@ -114,5 +114,28 @@ class Installation(unittest.TestCase):
             with self.assertRaises(ValueError): install.install_disk(self.bundle, self.digest, 'TEST-ONLY')
             load.assert_not_called()
 
+    def test_trusted_tool_skips_busybox_symlink(self):
+        real_lsblk = install.trusted_tool('lsblk')
+        self.assertNotEqual(Path(real_lsblk).name, 'busybox')
+        usr_bin = self.root/'usr/bin'; usr_bin.mkdir(parents=True)
+        bin_dir = self.root/'bin'; bin_dir.mkdir(parents=True)
+        busybox = bin_dir/'busybox'; busybox.write_text('#!/bin/sh\n'); busybox.chmod(0o755)
+        (usr_bin/'lsblk').symlink_to(busybox)
+        full = bin_dir/'lsblk'; full.write_text('#!/bin/sh\n'); full.chmod(0o755)
+        fake_stat = type('S', (), {'st_uid': 0, 'st_mode': 0o100755})()
+        real_path_cls = install.Path
+        def mapped_path(value):
+            mapping = {'/usr/bin': usr_bin, '/bin': bin_dir, '/usr/sbin': self.root/'usr/sbin', '/sbin': self.root/'sbin'}
+            return mapping.get(value, real_path_cls(value))
+        with patch.object(install, 'Path', side_effect=mapped_path), patch.object(real_path_cls, 'stat', return_value=fake_stat):
+            self.assertEqual(install.trusted_tool('lsblk'), str(full.resolve()))
+
+    def test_scsi_inquiry_truncated_model_accepted_and_wrong_model_rejected(self):
+        expected = dict(size=self.plan['destination']['size'], serial='WD-WCC4J0YLSAV2', model='WDC WD10EURX-63UY4Y0')
+        disk = dict(type='disk', serial='WD-WCC4J0YLSAV2', size=expected['size'], model='WDC WD10EURX-63U', mountpoints=[None])
+        self.assertEqual(install.inspect_disk(dict(blockdevices=[disk]), expected)['serial'], 'WD-WCC4J0YLSAV2')
+        wrong = dict(disk, model='WDC WD10EURX-63C')
+        with self.assertRaises(ValueError): install.inspect_disk(dict(blockdevices=[wrong]), expected)
+
 
 if __name__ == '__main__': unittest.main(verbosity=2)

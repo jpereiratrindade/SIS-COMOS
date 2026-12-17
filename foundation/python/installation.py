@@ -190,7 +190,9 @@ def inspect_disk(observation, expected):
     matches = [disk for disk in observation['blockdevices'] if disk.get('type') == 'disk' and disk.get('serial') == expected['serial']]
     if len(matches) != 1: raise ValueError('Serial does not uniquely identify a physical disk')
     disk = matches[0]
-    if disk.get('size') != expected['size'] or disk.get('model', '').strip() != expected['model'].strip():
+    observed_model = (disk.get('model') or '').strip()
+    expected_model = expected['model'].strip()
+    if disk.get('size') != expected['size'] or not observed_model or observed_model not in (expected_model, expected_model[:16].strip()):
         raise ValueError('Destination capacity/model mismatch')
     pending = [disk]
     while pending:
@@ -204,13 +206,31 @@ def inspect_disk(observation, expected):
 
 
 def trusted_tool(name):
-    path = shutil.which(name, path='/usr/sbin:/sbin:/usr/bin:/bin')
-    if not path: raise ValueError('Offline environment is missing required utility: '+name)
-    real = Path(path).resolve()
-    for entry in (real, *real.parents):
-        info = entry.stat()
-        if info.st_uid != 0 or info.st_mode & 0o022: raise ValueError('Unsafe root utility path')
-    return str(real)
+    for directory in ('/usr/sbin', '/sbin', '/usr/bin', '/bin'):
+        candidate = Path(directory)/name
+        if not candidate.exists() or not os.access(candidate, os.X_OK): continue
+        real = candidate.resolve()
+        if not real.is_file() or real.name == 'busybox': continue
+        for entry in (real, *real.parents):
+            info = entry.stat()
+            if info.st_uid != 0 or info.st_mode & 0o022: raise ValueError('Unsafe root utility path')
+        return str(real)
+    raise ValueError('Offline environment is missing required utility: '+name)
+
+
+def sysfs_serial(name):
+    device = Path('/sys/class/block')/name/'device'
+    vpd80 = device/'vpd_pg80'
+    if vpd80.is_file():
+        data = vpd80.read_bytes()
+        if len(data) > 4:
+            serial = data[4:].decode('ascii', 'ignore').strip('\x00 ')
+            if serial: return serial
+    direct = device/'serial'
+    if direct.is_file():
+        serial = direct.read_text(errors='ignore').strip()
+        if serial: return serial
+    return None
 
 
 def preflight_disk(directory, expected_manifest):
@@ -220,7 +240,11 @@ def preflight_disk(directory, expected_manifest):
     utilities = {name: trusted_tool(name) for name in ('lsblk', 'e2fsck', 'resize2fs', 'blkid')}
     result = subprocess.run([utilities['lsblk'], '-J', '-b', '-o', 'NAME,PATH,TYPE,SIZE,SERIAL,MODEL,MOUNTPOINTS'],
                             check=True, capture_output=True, text=True, timeout=15)
-    disk = inspect_disk(json.loads(result.stdout), expected)
+    observation = json.loads(result.stdout)
+    for entry in observation.get('blockdevices', []):
+        if entry.get('type') == 'disk' and not entry.get('serial') and entry.get('name'):
+            entry['serial'] = sysfs_serial(entry['name'])
+    disk = inspect_disk(observation, expected)
     return directory, bundle, utilities, disk
 
 

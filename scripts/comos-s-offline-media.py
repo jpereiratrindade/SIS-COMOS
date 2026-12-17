@@ -87,7 +87,7 @@ def create(directory, size):
         if fields[0]=='operator': fields[5]='/home/operator'
         lines.append(':'.join(fields))
     passwd.write_text('\n'.join(lines)+'\n'); files['/etc/passwd']=passwd
-    commands=['mkdir /mnt/comos-install-bundle']
+    commands=['mkdir /mnt/comos-install-bundle','rm /usr/bin/lsblk']
     modes={}
     for target,source in files.items():
         mode=0o755 if target in entries or target.endswith(('comos-offline-install','S98comos-offline')) else (source.stat().st_mode & 0o777)
