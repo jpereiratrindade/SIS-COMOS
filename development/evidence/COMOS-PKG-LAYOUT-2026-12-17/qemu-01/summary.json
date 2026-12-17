@@ -1,0 +1,15 @@
+{
+  "schema": "comos.pkg.maintenance.qemu.v1",
+  "state": "PASS",
+  "exact_root_artifact": true,
+  "offline_ram_update": true,
+  "normal_boot_restored": true,
+  "tampered_payload_refused_root_unchanged": false,
+  "physical_applied": false,
+  "standard_client": true,
+  "repository_and_packages_survive_real_reboot": true,
+  "root_ro_after_reboot": true,
+  "repository_layout": true,
+  "empty_official_catalog_survives_reboot": true,
+  "experimental_archive_preserved": true
+}

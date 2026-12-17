@@ -1,0 +1,16 @@
+{
+  "schema": "comos.pkg.layout.acceptance.v1",
+  "state": "PASS",
+  "target": "10.163.80.169",
+  "official_catalog_empty": true,
+  "experimental_archive_preserved": true,
+  "independent_workstation_copy_verified": true,
+  "installed_store_unchanged": true,
+  "physical_reboot": false,
+  "root_or_boot_changed": false,
+  "both_disks_gpt_unchanged": true,
+  "qemu_layout_survives_reboot": true,
+  "worker_cannot_write_repository": true,
+  "native_cli_uses_explicit_url_from_shell_config": true,
+  "automatic_publisher_implemented": false
+}

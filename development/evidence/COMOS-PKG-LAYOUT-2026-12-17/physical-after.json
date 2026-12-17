@@ -1,0 +1,57 @@
+{
+  "schema": "comos.server.baseline.v1",
+  "disks": {
+    "sda": {
+      "bytes": 1000204886016,
+      "sector_bytes": 512,
+      "gpt_sha256": "7b8156348df9f7724823b44c967d115fcf76713402879004529d74d4b65b0ec0",
+      "partitions": {
+        "sda1": {
+          "start": 2048,
+          "sectors": 1953521664
+        }
+      }
+    },
+    "sdb": {
+      "bytes": 1000204886016,
+      "sector_bytes": 512,
+      "gpt_sha256": "3b228811161f8deadecc636460885ccf7b375b13a60fca6ec5eabf370fb891fd",
+      "partitions": {
+        "sdb1": {
+          "start": 2048,
+          "sectors": 1048576
+        },
+        "sdb2": {
+          "start": 1050624,
+          "sectors": 8388608
+        },
+        "sdb3": {
+          "start": 9439232,
+          "sectors": 67108864
+        },
+        "sdb4": {
+          "start": 76548096,
+          "sectors": 1876973568
+        }
+      }
+    }
+  },
+  "os_release": "NAME=\"SIS-COMOS\"\nID=sis-comos\nVERSION=\"COMOS-S-EXP02 development candidate\"\nPRETTY_NAME=\"SIS-COMOS Server EXP02 development (candidate)\"\n",
+  "cmdline": "BOOT_IMAGE=/bzImage root=PARTUUID=4677507e-4d8d-460b-af0e-7a2b8428db25 rootwait ro rootflags=noload net.ifnames=0 biosdevname=0 console=tty0 console=ttyS0,115200n8",
+  "mounts": [
+    "/dev/root / ext4 ro,relatime,norecovery 0 0",
+    "devtmpfs /dev devtmpfs rw,relatime,size=7908072k,nr_inodes=1977018,mode=755 0 0",
+    "proc /proc proc rw,relatime 0 0",
+    "devpts /dev/pts devpts rw,relatime,gid=5,mode=620,ptmxmode=666 0 0",
+    "tmpfs /dev/shm tmpfs rw,nosuid,nodev,noexec,relatime,size=65536k 0 0",
+    "tmpfs /tmp tmpfs rw,nosuid,nodev,noexec,relatime,size=65536k 0 0",
+    "tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=32768k,mode=755 0 0",
+    "tmpfs /var/lib tmpfs rw,nosuid,nodev,noexec,relatime,size=4096k,mode=755 0 0",
+    "sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0",
+    "tmpfs /var/log tmpfs rw,nosuid,nodev,noexec,relatime,size=16384k,mode=755 0 0",
+    "/dev/sdb3 /data ext4 rw,nosuid,nodev,noexec,relatime 0 0",
+    "/dev/sdb4 /opt/comos-dev ext4 rw,nosuid,nodev,relatime 0 0"
+  ],
+  "boot_id": "9a124268-6abe-4700-ba33-417f47f29a9c",
+  "sda_invariant": "PASS"
+}

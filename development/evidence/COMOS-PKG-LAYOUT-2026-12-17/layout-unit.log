@@ -1,0 +1,9 @@
+test_archive_empty_catalog_config_and_idempotence (__main__.Layout.test_archive_empty_catalog_config_and_idempotence) ... ok
+test_failed_removal_restores_catalog (__main__.Layout.test_failed_removal_restores_catalog) ... ok
+test_index_drift_preserves_repository (__main__.Layout.test_index_drift_preserves_repository) ... ok
+test_symlink_refused_before_changes (__main__.Layout.test_symlink_refused_before_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.006s
+
+OK

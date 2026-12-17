@@ -14,6 +14,10 @@ comos-pkg status
 comos-pkg generations
 ```
 
+O catálogo oficial está vazio até o primeiro pacote aprovado. Os dois pacotes
+do ensaio anterior ficam em `/data/pkg-repo-experimental/exp01`, fora do HTTP.
+Veja a [estrutura do repositório](COMOS-PKG-REPOSITORY.md).
+
 Store padrão do operador: `/opt/comos-dev/packages/user-store`. A integração
 preserva pacotes, gerações e chaves existentes. O store experimental anterior
 `/opt/comos-dev/packages/official-repo-trial` permanece separado.
@@ -35,8 +39,8 @@ Em instalação nova, use `comos-pkg init --key <chave-pública-conferida> --sig
 <identificador>` antes de instalar. Não use sudo nas operações privadas de pacotes.
 
 ```sh
-comos-pkg install-remote http://10.163.80.169:8080 comos-cdk-core --activate
-/opt/comos-dev/packages/user-store/current/bin/comos-cdk-ext
+# Exemplo futuro, após publicação de um componente aprovado:
+comos-pkg install-remote http://10.163.80.169:8080 meu-componente --activate
 ```
 
 Instalação verifica arquivo, assinatura, manifesto, ABI/arquitetura/papel e
@@ -61,7 +65,7 @@ sudo /etc/init.d/S60comos-pkg-repo status
 sudo tail /data/pkg-repo-runtime/service.log
 ```
 
-`/healthz` deve retornar `status: ok`. Uma resposta saudável não substitui o teste
+`/healthz` deve retornar `status: ok`, inclusive com `package_count: 0`. Uma resposta saudável não substitui o teste
 de fetch/verificação/instalação pelo cliente. O estado do processo experimental
 em `trial.json` não representa o serviço instalado no boot.
 

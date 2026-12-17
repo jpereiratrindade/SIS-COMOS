@@ -1,0 +1,9 @@
+{
+  "schema": "comos.pkg.repository.backup.v1",
+  "index_sha256": "7768b4cf4b505276bc9b89f304990292071ea6814d8eb0d6b4ce8ff257b63954",
+  "files": {
+    "comos-cdk-core-0.1.0.comos-pkg.tar": "21725c1933165a5332207f0f5e079e7c4971b330715010c46ccc3347a540942f",
+    "nano-8.3.1-fc42.comos-pkg.tar": "4f34a4041fe8dce78bd72f00af2f57981aba830f54bbd557d0df46cf526eba86",
+    "trust/comos-official-exp01.pub.pem": "4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5"
+  }
+}

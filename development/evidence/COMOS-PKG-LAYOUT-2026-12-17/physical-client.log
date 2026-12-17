@@ -1,0 +1,37 @@
+{
+  "schema": "comos.pkg.repo.list.v1",
+  "repo_url": "http://127.0.0.1:8080",
+  "created_unix": 1797526874,
+  "packages": []
+}
+{
+  "schema": "comos.pkg.status.v1",
+  "pkg_root": "/opt/comos-dev/packages/user-store",
+  "abi": "comos-abi-1",
+  "arch": "x86_64",
+  "role": "server",
+  "current_generation": 3,
+  "active_packages": [
+    "comos-cdk-core-0.1.0-fa538e306a1a",
+    "nano-8.3.1-fc42-36b14dd38002"
+  ],
+  "installed_count": 3
+}
+ GNU nano, version 8.3
+ (C) 2024 the Free Software Foundation and various contributors
+ Compiled options: --enable-utf8
+{
+  "extension": "comos-cdk-core",
+  "version": "0.1.0",
+  "pkg_root": "/opt/comos-pkg",
+  "tools": {
+    "cc": "/usr/bin/cc",
+    "gcc": "/usr/bin/gcc",
+    "g++": "/usr/bin/g++",
+    "python3": "/usr/bin/python3",
+    "git": "/usr/bin/git",
+    "make": "/usr/bin/make",
+    "cmake": "/usr/bin/cmake"
+  }
+}
+comos-pkg-repo is running (pid 297)

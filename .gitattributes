@@ -5,3 +5,4 @@ development/evidence/COMOS-5P-2026-12-17/*qemu*/*.log -diff
 development/evidence/COMOS-5P-2026-12-17/foundation-final.log -diff
 development/evidence/COMOS-PKG-PERSIST-2026-12-17/*qemu*/serial.log -diff
 development/evidence/COMOS-PKG-PERSIST-2026-12-17/physical-stage*.log -diff
+development/evidence/COMOS-PKG-LAYOUT-2026-12-17/*qemu*/serial.log -diff

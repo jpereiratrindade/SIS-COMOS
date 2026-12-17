@@ -1,0 +1,54 @@
+{
+  "schema": "comos.pkg.layout.verification.v1",
+  "state": "PASS",
+  "archive_hashes_match": true,
+  "directories": {
+    "/opt/comos-dev/pkg-build": {
+      "uid": 1001,
+      "gid": 1001,
+      "mode": "0o700"
+    },
+    "/data/pkg-repo-staging": {
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    "/data/pkg-repo-staging/incoming": {
+      "uid": 1001,
+      "gid": 1001,
+      "mode": "0o700"
+    },
+    "/data/pkg-repo-staging/validated": {
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o700"
+    },
+    "/data/pkg-repo-admin": {
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o700"
+    },
+    "/data/pkg-repo": {
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    "/data/pkg-repo-experimental/exp01": {
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    }
+  },
+  "worker_access": {
+    "repo_read": true,
+    "repo_write": false,
+    "staging_read": false,
+    "admin_read": false
+  },
+  "http_private_paths_status": {
+    "/nano-8.3.1-fc42.comos-pkg.tar": 404,
+    "/pkg-repo-experimental/exp01/index.json": 404,
+    "/pkg-repo-staging/incoming/": 404,
+    "/pkg-repo-admin/layout.json": 404
+  }
+}

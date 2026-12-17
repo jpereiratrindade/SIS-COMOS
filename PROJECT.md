@@ -59,7 +59,7 @@ claim that staging a bundle activated a boot slot.
 - `ab-qemu-02/summary.json`: a deliberately missing B init caused real kernel
   panic/reboot into A; healthy B confirmed and survived reboot; data witness
   preserved. A stalled kernel/hardware watchdog is NOT accepted.
-- Live repository: `http://10.163.80.169:8080`, `/data/pkg-repo`, comoss UID 1000,
+- Initial signed live trial (historical): `http://10.163.80.169:8080`, `/data/pkg-repo`, comoss UID 1000,
   management CIDRs from sealed server policy. Two signed packages: Nano and
   comos-cdk-core. Official experiment signer: `comos-official-exp01`; pinned
   public-key SHA-256: `4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5`.
@@ -114,3 +114,25 @@ candidates and migration notes describe the old root; rebase future artifacts
 on the newly accepted root before further physical work.
 
 See [COMOS-PKG operations](docs/comos/server/COMOS-PKG-OPERATIONS.md).
+
+## Official repository layout — ready, initially empty
+
+`development/evidence/COMOS-PKG-LAYOUT-2026-12-17/` records the organization of
+build, incoming/validated staging, administrative state and published files.
+`/data/pkg-repo` remains the boot service root; its official catalog is now empty
+until the first approved component exists. Both earlier proof packages and their
+original catalog/public key are preserved in `/data/pkg-repo-experimental/exp01`
+and in an independently verified private copy on the development workstation.
+Existing installed packages and generations are unchanged. No root/boot changes,
+reboot, partition changes or signing-key deployment occurred in this milestone.
+
+The operator explicitly sources `/data/operator/.config/comos-pkg/repository.env`
+and passes its loopback URL to the current native client. Automatic repository
+selection/search/update commands are not claimed. Publication policy is documented;
+a transactional publisher, definitive packaging revision convention and recurring
+backup/restore policy remain work before routine official releases.
+
+QEMU accepted the layout and empty catalog after reboot. Physical checks accepted
+loopback/LAN client access, preserved archive hashes, unchanged store, disk GPTs
+and boot ID, plus HTTP isolation and read-only repository access as the worker.
+See [repository layout](docs/comos/server/COMOS-PKG-REPOSITORY.md).

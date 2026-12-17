@@ -16,7 +16,7 @@ componentes externos preservam suas licenças. Veja [LICENSE](LICENSE).
 - COMOS-S EXP02 funciona no servidor `10.163.80.169`: boot UEFI, raiz RO,
   `/data` persistente e noexec, `/opt/comos-dev` persistente e executável,
   SSH/SFTP por chave e toolchain nativo.
-- COMOS-PKG publica pacotes assinados em `http://10.163.80.169:8080`.
+- COMOS-PKG oferece o repositório de pacotes assinados em `http://10.163.80.169:8080`.
   Cliente padrão e serviço iniciado no boot validados no hardware após reboot.
 - Papéis `admin/dev/normal`, operação contínua e boot A/B têm evidências em QEMU;
   aplicação integral desses pilares no hardware continua pendente.
@@ -29,7 +29,10 @@ Aceitação virtual, instalação em mídia e aceitação física são registrad
 
 ## COMOS-PKG
 
-Pacotes disponíveis: `nano` e `comos-cdk-core`. O catálogo é acessível pela LAN:
+O catálogo oficial começa vazio, aguardando o primeiro componente aprovado.
+Nano e CDK usados na validação ficam preservados como experimentais, fora da
+área HTTP. Pacotes já instalados continuam disponíveis no store do operador.
+O catálogo é acessível pela LAN:
 
 - [Catálogo](http://10.163.80.169:8080/index.json)
 - [Saúde do repositório](http://10.163.80.169:8080/healthz)
@@ -44,7 +47,6 @@ No COMOS, com store inicializado e chave oficial conferida:
 ```sh
 comos-pkg repo-list http://10.163.80.169:8080
 comos-pkg status
-comos-pkg install-remote http://10.163.80.169:8080 comos-cdk-core --activate
 comos-pkg generations
 ```
 
@@ -61,6 +63,8 @@ comos-pkg trust-add \
 
 Operação, confiança e diagnóstico: [guia COMOS-PKG](docs/comos/server/COMOS-PKG-OPERATIONS.md).
 Evidência física: [integração persistente](development/evidence/COMOS-PKG-PERSIST-2026-12-17/README.md).
+
+Estrutura e primeira publicação: [repositório oficial no 169](docs/comos/server/COMOS-PKG-REPOSITORY.md).
 
 ## Organização
 
@@ -89,6 +93,7 @@ python3 -B scripts/test-comos-s-exp02.py --evidence build/checks-local-01
 python3 -B tests/comos/pkg-admission-test.py
 python3 -B tests/comos/pkg-repo-test.py
 python3 -B tests/comos/pkg-trust-test.py
+python3 -B tests/comos/pkg-repository-layout-test.py
 python3 -B tests/e2e/run_e2e.py --selftest
 ```
 

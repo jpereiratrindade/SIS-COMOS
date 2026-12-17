@@ -1,0 +1,20 @@
+{
+  "schema": "comos.pkg.repository.layout.v1",
+  "state": "ORGANIZED",
+  "official_root": "/data/pkg-repo",
+  "experimental_archive": "/data/pkg-repo-experimental/exp01",
+  "staging": "/data/pkg-repo-staging",
+  "build": "/opt/comos-dev/pkg-build",
+  "client_config": "/data/operator/.config/comos-pkg/repository.env",
+  "official_url": "http://127.0.0.1:8080",
+  "lan_url": "http://10.163.80.169:8080",
+  "previous_index_sha256": "ae8a15332a275574ebfab6ed04fef9fefd7ed9250814461e560082d884b53f5b",
+  "initial_official_index_sha256": "0dc34401de917f6892472229f87479cf49d957b647cd1e943622b6735a460440",
+  "archived_packages": [
+    "comos-cdk-core-0.1.0.comos-pkg.tar",
+    "nano-8.3.1-fc42.comos-pkg.tar"
+  ],
+  "installed_packages_changed": false,
+  "root_or_boot_changed": false,
+  "publication_enabled": false
+}

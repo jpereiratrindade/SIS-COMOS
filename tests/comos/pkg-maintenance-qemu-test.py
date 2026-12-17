@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--bundle',type=Path,required=True)
     parser.add_argument('--evidence',type=Path,required=True)
     parser.add_argument('--tamper-payload',action='store_true')
+    parser.add_argument('--repository-layout',action='store_true',help='Qualify repository layout and empty catalog persistence')
     args=parser.parse_args()
     if args.evidence.exists():parser.error('Preserve previous evidence')
     args.evidence.mkdir(parents=True)
@@ -123,7 +124,7 @@ chown 1002:1002 "$1/jobs"
                 assert actual==receipt['root_before_sha256']
                 ssh('sudo -n poweroff');vm.wait_poweroff()
             else:
-                finish_success(vm,ssh)
+                finish_success(vm,ssh,args.repository_layout,args.evidence)
         subprocess.run([mcopy,'-o','-i',str(work/'disk.img')+'@@1048576','::/EFI/BOOT/grub.cfg',str(work/'restored-grub.cfg')],check=True)
         assert (work/'restored-grub.cfg').read_bytes()==(bundle/'original-grub.cfg').read_bytes()
         subprocess.run([mcopy,'-o','-i',str(work/'disk.img')+'@@1048576','::/EFI/BOOT/bootx64.efi',str(work/'restored-bootx64.efi')],check=True)
@@ -133,11 +134,13 @@ chown 1002:1002 "$1/jobs"
             'tampered_payload_refused_root_unchanged':args.tamper_payload,'physical_applied':False}
     if not args.tamper_payload:
         result.update(standard_client=True,repository_and_packages_survive_real_reboot=True,root_ro_after_reboot=True)
+    if args.repository_layout and not args.tamper_payload:
+        result.update(repository_layout=True,empty_official_catalog_survives_reboot=True,experimental_archive_preserved=True)
     (args.evidence/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
 
 
-def finish_success(vm,ssh):
+def finish_success(vm,ssh,repository_layout=False,evidence=None):
     last_error=''
     for _ in range(30):
         try:
@@ -152,6 +155,17 @@ def finish_success(vm,ssh):
         '--signer comos-official-exp01 --sha256 4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5; '
         'comos-pkg install-remote http://10.0.2.15:8080 comos-cdk-core --activate; '
         '/opt/comos-dev/packages/user-store/current/bin/comos-cdk-ext')
+    if repository_layout:
+        import base64,shlex
+        payload=base64.b64encode((ROOT/'scripts/comos-pkg-repository-layout.py').read_bytes()).decode()
+        ssh('printf %s '+shlex.quote(payload)+' | base64 -d > /data/operator/pkg-layout.py')
+        pin=ssh('sha256sum /data/pkg-repo/index.json').split()[0]
+        report=ssh('sudo -n python3 -B /data/operator/pkg-layout.py --apply --expected-index-sha256 '+pin)
+        (evidence/'layout.json').write_text(report)
+        empty=json.loads(ssh('. /data/operator/.config/comos-pkg/repository.env; comos-pkg repo-list "$COMOS_PKG_REPO_URL"'))
+        assert empty['packages']==[]
+        replay=json.loads(ssh('sudo -n python3 -B /data/operator/pkg-layout.py --apply --expected-index-sha256 '+pin))
+        assert replay['replay']=='UNCHANGED'
     before=ssh('cat /proc/sys/kernel/random/boot_id').strip()
     # Reboot through the authenticated SSH channel, without console secrets.
     ssh('sudo -n reboot')
@@ -164,6 +178,12 @@ def finish_success(vm,ssh):
     ssh('set -eu; comos-pkg repo-list http://10.0.2.15:8080; '
         '/opt/comos-dev/packages/user-store/current/bin/comos-cdk-ext; '
         'sudo -n /etc/init.d/S60comos-pkg-repo status; grep -q " / ext4 ro," /proc/mounts')
+    if repository_layout:
+        empty=json.loads(ssh('. /data/operator/.config/comos-pkg/repository.env; comos-pkg repo-list "$COMOS_PKG_REPO_URL"'))
+        assert empty['packages']==[]
+        ssh('set -eu; test -f /data/pkg-repo-experimental/exp01/nano-8.3.1-fc42.comos-pkg.tar; '
+            'test -d /data/pkg-repo-staging/incoming; test -d /opt/comos-dev/pkg-build; '
+            '/opt/comos-dev/packages/user-store/current/bin/comos-cdk-ext')
     ssh('sudo -n poweroff');vm.wait_poweroff()
 
 if __name__=='__main__':main()
