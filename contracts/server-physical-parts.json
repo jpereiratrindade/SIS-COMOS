@@ -211,6 +211,11 @@
               "mode": "0644"
             },
             {
+              "source": "board/comos-s-physical/rootfs-overlay/etc/issue",
+              "target": "etc/issue",
+              "mode": "0644"
+            },
+            {
               "source": "board/comos-s-physical/rootfs-overlay/usr/lib/comos/dhcp-event",
               "target": "usr/lib/comos/dhcp-event",
               "mode": "0755"
