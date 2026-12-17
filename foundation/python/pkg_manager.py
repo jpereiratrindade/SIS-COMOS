@@ -468,6 +468,15 @@ def pack_package(manifest_meta: dict, src_dir: Path, priv_key: Path, out_tar: Pa
     }
 
 
+def _open_gzip_tar(payload_raw: bytes) -> tarfile.TarFile:
+    try:
+        return tarfile.open(fileobj=io.BytesIO(payload_raw), mode='r:gz')
+    except tarfile.CompressionError:
+        gunzip = shutil.which('gunzip', path='/bin:/usr/bin') or '/bin/gunzip'
+        proc = subprocess.run([gunzip, '-c'], input=payload_raw, capture_output=True, check=True, timeout=60)
+        return tarfile.open(fileobj=io.BytesIO(proc.stdout), mode='r:')
+
+
 def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
                    expect_arch=DEFAULT_ARCH, expect_role=DEFAULT_ROLE) -> tuple[dict, bytes, bytes, bytes]:
     pkg_tar = Path(pkg_tar)
@@ -514,7 +523,7 @@ def verify_package(pkg_tar: Path, trust_dir: Path, expect_abi=DEFAULT_ABI,
 
     expected_files = {f['path']: f for f in manifest['files']}
     seen_payload_files = set()
-    with tarfile.open(fileobj=io.BytesIO(payload_raw), mode='r:gz') as ptf:
+    with _open_gzip_tar(payload_raw) as ptf:
         for m in ptf.getmembers():
             if m.issym() or m.islnk() or m.ischr() or m.isblk() or m.isfifo():
                 raise ValueError(f'forbidden special/link entry in payload: {m.name}')
@@ -751,7 +760,7 @@ class PkgStore:
                 root_sub.mkdir(mode=0o755, parents=True)
                 file_specs = {f['path']: f for f in manifest['files']}
                 try:
-                    with tarfile.open(fileobj=io.BytesIO(payload_raw), mode='r:gz') as ptf:
+                    with _open_gzip_tar(payload_raw) as ptf:
                         for m in ptf.getmembers():
                             target = root_sub / m.name
                             if m.isdir():
