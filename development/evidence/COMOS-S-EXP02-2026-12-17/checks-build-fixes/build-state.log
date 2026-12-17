@@ -1,0 +1,7 @@
+test_incremental_and_fail_closed (__main__.BuildState.test_incremental_and_fail_closed) ... ok
+test_untracked_deletion_mode_and_symlink (__main__.BuildState.test_untracked_deletion_mode_and_symlink) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.280s
+
+OK

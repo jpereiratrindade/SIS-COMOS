@@ -4,6 +4,16 @@ set -eu
 TARGET=$1
 ROOT=$BR2_EXTERNAL_ELO_OS_PATH
 "$ROOT/board/comos-s-physical/post-build.sh" "$TARGET"
+# Buildroot's generic target-finalize deletes *.cmake throughout /usr/share,
+# after package hooks. Restore the verified package data into this disposable
+# composition, never alter the original package target used by its receipt.
+PACKAGE_TARGET=$(dirname -- "$BR2_CONFIG")/target
+[ "$TARGET" != "$PACKAGE_TARGET" ] || { echo 'Use isolated development composition' >&2; exit 1; }
+for data in "$PACKAGE_TARGET"/usr/share/cmake-*; do
+    test -f "$data/Modules/CMakeUnixFindMake.cmake"
+    install -d -m 0755 "$TARGET/usr/share/$(basename -- "$data")"
+    cp -a "$data/." "$TARGET/usr/share/$(basename -- "$data")/"
+done
 install -m 0755 "$ROOT/board/comos-s-development/storage-init.sh" "$TARGET/etc/init.d/S35comos-data"
 install -m 0755 "$ROOT/board/comos-s-development/boot-status.sh" "$TARGET/etc/init.d/S99comos-status"
 # Policy is present only in the explicitly selected development profile.

@@ -1,0 +1,13 @@
+test_artifact_symlink_refused_before_destination_creation (__main__.Installation.test_artifact_symlink_refused_before_destination_creation) ... ok
+test_corrupt_input_or_unpinned_manifest_never_creates_destination (__main__.Installation.test_corrupt_input_or_unpinned_manifest_never_creates_destination) ... ok
+test_disk_container_corruption_is_detected_without_modifying_it (__main__.Installation.test_disk_container_corruption_is_detected_without_modifying_it) ... ok
+test_existing_destination_never_truncated (__main__.Installation.test_existing_destination_never_truncated) ... ok
+test_fresh_disk_identity_mounted_swap_and_stacked_children_refused (__main__.Installation.test_fresh_disk_identity_mounted_swap_and_stacked_children_refused) ... ok
+test_overlap_duplicate_guid_and_capacity_overflow_refused (__main__.Installation.test_overlap_duplicate_guid_and_capacity_overflow_refused) ... ok
+test_physical_install_requires_root_before_loading_any_bundle (__main__.Installation.test_physical_install_requires_root_before_loading_any_bundle) ... ok
+test_regular_file_installation_has_valid_primary_backup_gpt_and_components (__main__.Installation.test_regular_file_installation_has_valid_primary_backup_gpt_and_components) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.018s
+
+OK

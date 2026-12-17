@@ -18,7 +18,8 @@
     "base-packages": {
       "sources": [
         "configs/comos_s_development_x86_64_defconfig",
-        "foundation/tools/comos-development-check"
+        "foundation/tools/comos-development-check",
+        "scripts/comos-s-finalize-host.py"
       ],
       "depends_on": [],
       "operations": [
@@ -37,6 +38,13 @@
             "comos-development"
           ],
           "broad": true
+        },
+        {
+          "kind": "command",
+          "argv": [
+            "{workspace}/scripts/comos-s-finalize-host.py",
+            "{output}"
+          ]
         }
       ],
       "artifacts": [
@@ -51,7 +59,7 @@
         "target/usr/bin/curl",
         "target/usr/bin/sudo",
         "target/usr/bin/comos-development-check",
-        "host/sbin/mkfs.ext4"
+        "host/sbin/mke2fs"
       ],
       "authority": "host-only; no activation",
       "failure": "fail closed; no successful receipt on failure",
@@ -82,7 +90,8 @@
         }
       ],
       "artifact_trees": [
-        "host/opt/ext-toolchain"
+        "host/opt/ext-toolchain",
+        "target/usr/share/cmake-4.4"
       ]
     },
     "kernel": {

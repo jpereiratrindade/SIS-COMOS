@@ -114,6 +114,11 @@ def compose(binaries, host, inputs):
     subprocess.run([str(host/'sbin/mkfs.vfat'), '-F', '32', '-n', 'COMOS_ESP', str(esp)], check=True)
     subprocess.run([str(host/'bin/mcopy'), '-i', str(esp), '-s', str(esp_tree/'EFI'), '::/'], check=True)
     subprocess.run([str(host/'bin/mcopy'), '-i', str(esp), str(binaries/'bzImage'), '::/bzImage'], check=True)
+    # Buildroot creates this new candidate with its default filesystem UUID.
+    # Bind the resulting filesystem to the reviewed plan before hashing it.
+    system = next(p for p in plan['partitions'] if p['name'] == 'system')
+    subprocess.run([str(host/'sbin/tune2fs'), '-U', system['fsuuid'],
+                    str(binaries/'rootfs.ext2')], check=True)
     os.link(binaries/'rootfs.ext2', work/'rootfs.ext2')
     shutil.copyfile(binaries/'bzImage', work/'bzImage')
     artifacts = {}

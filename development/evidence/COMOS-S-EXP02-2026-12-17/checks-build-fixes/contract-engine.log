@@ -1,0 +1,27 @@
+test_artifact_permissions_and_effective_checks_invalidate_reuse (__main__.Contracts.test_artifact_permissions_and_effective_checks_invalidate_reuse) ... ok
+test_broad_build_refused_before_execution (__main__.Contracts.test_broad_build_refused_before_execution) ... ok
+test_changed_configuration_rejects_reuse (__main__.Contracts.test_changed_configuration_rejects_reuse) ... ok
+test_contract_operation_change_invalidates_part (__main__.Contracts.test_contract_operation_change_invalidates_part) ... ok
+test_dependency_order_and_absence (__main__.Contracts.test_dependency_order_and_absence) ... ok
+test_download_cache_is_not_buildroot_source_identity (__main__.Contracts.test_download_cache_is_not_buildroot_source_identity) ... ok
+test_existing_unreceipted_artifact_not_admitted (__main__.Contracts.test_existing_unreceipted_artifact_not_admitted) ... ok
+test_failed_command_keeps_failure_evidence (__main__.Contracts.test_failed_command_keeps_failure_evidence) ... ok
+test_finalization_does_not_admit_unbuilt_target_dependencies (__main__.Contracts.test_finalization_does_not_admit_unbuilt_target_dependencies) ... ok
+test_finalization_refuses_original_cache_mutation (__main__.Contracts.test_finalization_refuses_original_cache_mutation) ... ok
+test_finalization_uses_a_private_target_copy (__main__.Contracts.test_finalization_uses_a_private_target_copy) ... ok
+test_misspelled_authority_and_unknown_checks_refused (__main__.Contracts.test_misspelled_authority_and_unknown_checks_refused) ... ok
+test_other_output_not_reused (__main__.Contracts.test_other_output_not_reused) ... ok
+test_paths_symlinks_and_archive_escape (__main__.Contracts.test_paths_symlinks_and_archive_escape) ... ok
+test_private_input_changes_invalidate_receipt_without_exposing_contents (__main__.Contracts.test_private_input_changes_invalidate_receipt_without_exposing_contents) ... ok
+test_server_contract_has_no_external_dependencies (__main__.Contracts.test_server_contract_has_no_external_dependencies) ... ok
+test_source_change_invalidates_dependents_only (__main__.Contracts.test_source_change_invalidates_dependents_only) ... ok
+test_source_race_has_no_success_receipt (__main__.Contracts.test_source_race_has_no_success_receipt) ... ok
+test_stage_reuse_and_corruption (__main__.Contracts.test_stage_reuse_and_corruption) ... ok
+test_unbounded_make_must_be_declared_broad (__main__.Contracts.test_unbounded_make_must_be_declared_broad) ... ok
+test_undeclared_operation_and_missing_identity (__main__.Contracts.test_undeclared_operation_and_missing_identity) ... ok
+test_undeclared_stage_inputs_and_outputs_refused (__main__.Contracts.test_undeclared_stage_inputs_and_outputs_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.734s
+
+OK

@@ -1,0 +1,58 @@
+{
+  "schema": "comos.parts.v2",
+  "buildroot_version": "2026.08.1",
+  "profile": "comos-s-installer-tools",
+  "output": "comos-s-installer-tools-exp02",
+  "defconfig": "configs/comos_s_installer_tools_x86_64_defconfig",
+  "identity_inputs": [
+    "configs/comos_s_installer_tools_x86_64_defconfig",
+    "Config.in",
+    "external.mk",
+    "external.desc",
+    "package/*/*.mk",
+    "package/*/Config.in"
+  ],
+  "parts": {
+    "utilities": {
+      "sources": [
+        "configs/comos_s_installer_tools_x86_64_defconfig"
+      ],
+      "depends_on": [],
+      "operations": [
+        {
+          "kind": "make",
+          "targets": [
+            "util-linux",
+            "e2fsprogs"
+          ],
+          "broad": true
+        }
+      ],
+      "artifacts": [
+        "target/sbin/e2fsck",
+        "target/sbin/resize2fs"
+      ],
+      "artifact_trees": [
+        "target"
+      ],
+      "checks": [
+        {
+          "kind": "elf-closure",
+          "entries": [
+            "/sbin/e2fsck",
+            "/sbin/resize2fs",
+            "/bin/lsblk",
+            "/sbin/blkid"
+          ]
+        }
+      ],
+      "authority": "host-only file provider; no device writes or activation",
+      "failure": "no successful receipt on failure",
+      "recovery": "preserve existing outputs",
+      "acceptance": [
+        "verified ELF closure and artifact tree",
+        "offline runtime acceptance remains separate"
+      ]
+    }
+  }
+}

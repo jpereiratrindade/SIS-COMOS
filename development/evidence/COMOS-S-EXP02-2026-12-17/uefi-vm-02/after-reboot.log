@@ -1,0 +1,9 @@
+79b3834d-b46e-4ac2-b55a-9fbd07a26016
+e377b0f7fb5945fb840f58cf5d40ea1e
+e1854a031ccd4276d4c10ea3c5d3cbdd52499b2e7db470d736eb307ea6863d2a  /opt/comos-dev/projects/exp02-native-02/main.cpp
+80e8ed01e71e5f149639e5d3621d73e22fca9094b1c554b52e5194757cc0b774  /opt/comos-dev/projects/exp02-native-02/receipt.json
+a06532d123abdb6a297b2c367e4b438fa2f4ca286a1ceb6523a2dc38f53ac368  /opt/comos-dev/projects/sftp-roundtrip.txt
+COMOS_NATIVE_CPP_OK
+{"schema":1,"arch":"x86_64","kernel":"6.18.7","cpu_online":2,"ram_pages":509348,"page_bytes":4096,"gpu_devices":[],"pci_scan_complete":true}
+?? comos-core-native
+HTTPS_AFTER_REBOOT 200

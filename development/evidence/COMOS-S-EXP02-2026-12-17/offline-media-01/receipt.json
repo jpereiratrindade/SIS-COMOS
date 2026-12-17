@@ -1,0 +1,47 @@
+{
+  "schema": "comos.offline.media.v1",
+  "state": "FILE_CREATED_UNACCEPTED",
+  "size_bytes": 15472047104,
+  "image": "/home/jpereiratrindade/comos-staging/exp02/offline-media-01/comos-s-offline.img",
+  "partitions": [
+    {
+      "role": "esp",
+      "offset_bytes": 1048576,
+      "size_bytes": 67108864,
+      "partuuid": "7a6a73fc-4812-4321-9de7-2a0fac8c70fa",
+      "fsuuid": "1c0c66ba-8cac-4475-b947-c19aa81f9a60",
+      "component": "esp.vfat",
+      "sha256": "e3dc3ee389fd5da6b1325f57111c8bd10d69acc7df2fbe819503f50a1bd1395f"
+    },
+    {
+      "role": "system",
+      "offset_bytes": 68157440,
+      "size_bytes": 1610612736,
+      "partuuid": "ffc98edc-185b-480e-b05d-836021104ca0",
+      "fsuuid": "532a0785-846d-402c-af5e-96faf0098274",
+      "component": "rootfs.ext2",
+      "sha256": "b79fb74d4b18e5afb0d55c6e8cff7dc2b94f2843fa4e24b642c8c517c3a79ea1"
+    },
+    {
+      "role": "data",
+      "offset_bytes": 1678770176,
+      "size_bytes": 1073741824,
+      "partuuid": "9605fc13-5cc4-45db-beee-84c6f37ea610",
+      "fsuuid": "6ab18a19-5bf9-44e5-a890-5222ba375106",
+      "component": "bundle.ext4",
+      "sha256": "d3e50c141c385627168a638354fd80ef7b1ae83c58a0105ec222e39d7d5beee1"
+    }
+  ],
+  "installation_manifest_sha256": "0c17a5c5e74526646c121594cf6533ac036cffcc14eb2e26c73e1cd98c2285d8",
+  "config": {
+    "schema": "comos.offline.media.context.v1",
+    "manifest_sha256": "0c17a5c5e74526646c121594cf6533ac036cffcc14eb2e26c73e1cd98c2285d8",
+    "archive_sha256": "170706463546de59acf719a2b3edd95a86d3df64058335e95aae09063f6f54d7",
+    "bundle_fsuuid": "6ab18a19-5bf9-44e5-a890-5222ba375106",
+    "unpacked_bytes": 4855571456
+  },
+  "utility_receipt_digest": "f429cf3d1f24e5dcbd669b2c716e456acba3790f0a2c61df772dda4f59c6691f",
+  "physical_writes": false,
+  "virtual_acceptance": false,
+  "unallocated_ranges": "not included in component receipt"
+}

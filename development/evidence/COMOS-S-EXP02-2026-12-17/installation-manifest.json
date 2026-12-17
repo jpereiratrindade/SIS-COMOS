@@ -1,0 +1,157 @@
+{
+  "schema": "comos.install.bundle.v1",
+  "profile": "comos-s-development",
+  "plan": {
+    "schema": "comos.install.plan.v1",
+    "state": "PLANNED_ONLY",
+    "inventory_sha256": "3f0c36ee7e261e61de5ad68fd1db24ea759a2962ea4b5fff474db7d7f2805384",
+    "destination": {
+      "path": "/dev/sdb",
+      "size": 1000204886016,
+      "model": "WDC WD10EURX-63UY4Y0",
+      "serial": "WD-WCC4J0YLSAV2"
+    },
+    "existing_layout": [
+      {
+        "name": "sdb1",
+        "path": "/dev/sdb1",
+        "size": 629145600,
+        "type": "part",
+        "tran": null,
+        "model": null,
+        "serial": null,
+        "fstype": "vfat",
+        "label": null,
+        "uuid": "D4A5-F394",
+        "partuuid": "4fae7bc2-fe93-43da-be86-0653ff4fe876",
+        "mountpoints": [
+          "/boot/efi"
+        ]
+      },
+      {
+        "name": "sdb2",
+        "path": "/dev/sdb2",
+        "size": 1073741824,
+        "type": "part",
+        "tran": null,
+        "model": null,
+        "serial": null,
+        "fstype": "ext4",
+        "label": null,
+        "uuid": "76e34300-5d01-44f1-8591-899bba82a6d3",
+        "partuuid": "c81457aa-3f31-45df-851d-3821d7021678",
+        "mountpoints": [
+          "/boot"
+        ]
+      },
+      {
+        "name": "sdb3",
+        "path": "/dev/sdb3",
+        "size": 998500204544,
+        "type": "part",
+        "tran": null,
+        "model": null,
+        "serial": null,
+        "fstype": "btrfs",
+        "label": "fedora",
+        "uuid": "568a936f-7f34-476f-b410-c3653c9ea84d",
+        "partuuid": "09543de1-d6f5-42de-b578-bd77050d8d7a",
+        "mountpoints": [
+          "/home",
+          "/"
+        ]
+      }
+    ],
+    "excluded_disks": [
+      {
+        "path": "/dev/sda",
+        "size": 1000204886016,
+        "model": "WDC WD10EURX-63C57Y0",
+        "serial": "WD-WCC4J3SY1695"
+      }
+    ],
+    "partitions": [
+      {
+        "name": "esp",
+        "offset_bytes": 1048576,
+        "size_bytes": 536870912,
+        "filesystem": "vfat",
+        "mountpoint": "/boot/efi",
+        "options": "ro,nosuid,nodev,noexec",
+        "partuuid": "d0b38876-977c-44df-9ee4-7f41e89d0fa3",
+        "fsuuid": null
+      },
+      {
+        "name": "system",
+        "offset_bytes": 537919488,
+        "size_bytes": 4294967296,
+        "filesystem": "ext4",
+        "mountpoint": "/",
+        "options": "ro",
+        "partuuid": "4677507e-4d8d-460b-af0e-7a2b8428db25",
+        "fsuuid": "061a064d-decf-4cf8-a493-7163b9f98bca"
+      },
+      {
+        "name": "data",
+        "offset_bytes": 4832886784,
+        "size_bytes": 34359738368,
+        "filesystem": "ext4",
+        "mountpoint": "/data",
+        "options": "rw,nosuid,nodev,noexec",
+        "partuuid": "ce7f9221-6d3a-4dc6-87b5-9fe1dade352e",
+        "fsuuid": "3f4ac09a-3929-4d68-a28c-5e5c131c15ef"
+      },
+      {
+        "name": "development",
+        "offset_bytes": 39192625152,
+        "size_bytes": 961010466816,
+        "filesystem": "ext4",
+        "mountpoint": "/opt/comos-dev",
+        "options": "rw,nosuid,nodev",
+        "partuuid": "8c6ff1b9-5234-4b32-b645-bcc7f3f8fbc0",
+        "fsuuid": "7099759c-30bb-49b4-80ad-c46065e97d4d"
+      }
+    ],
+    "requires_offline_installation": true,
+    "changes_applied": false,
+    "gates": [
+      "candidate-image-built-and-hashed",
+      "virtual-install-and-recovery-accepted",
+      "fresh-destination-identity-check",
+      "explicit-destruction-authorization",
+      "offline-destination-not-mounted",
+      "physical-boot-without-usb",
+      "physical-network-dns-https-ssh",
+      "physical-development-and-persistence"
+    ]
+  },
+  "artifacts": {
+    "comos-s-esp.vfat": {
+      "sha256": "704bc363a25751091e9fc5013fc8c3d0e27fe11adecee9dda536a04028bf9721",
+      "size_bytes": 536870912
+    },
+    "rootfs.ext2": {
+      "sha256": "796ac1d8c03b7ee049c8e0a54becbdb7fa4309bd8622627f590fb1f4c3514f9d",
+      "size_bytes": 1610612736
+    },
+    "comos-s-data.ext4": {
+      "sha256": "0f61ad574ec7633c8bb14b43d5df6a7600db468cf416f00ab6b1b1fc09ca657a",
+      "size_bytes": 536870912
+    },
+    "comos-s-dev.ext4": {
+      "sha256": "0a619dd81689e028e28e3c949dd3aa09b66e75757b8b5463bb960c8b653be436",
+      "size_bytes": 2147483648
+    },
+    "bzImage": {
+      "sha256": "6634eb28a413484868fbb37a74578e523df85ea0362c7380c3c7136aa57b1068",
+      "size_bytes": 6956032
+    }
+  },
+  "installer_code": {
+    "installer/scripts/comos-s-install.py": "49bb7a913b14710b51247095da8538b71ecdbfe0d65b41f8cae2455383e159ba",
+    "installer/foundation/python/installation.py": "7863ea8e2540a4c1deb6c0ebf2d52bcfac62e189577212d4e3287616af5b0ba9"
+  },
+  "sdk_manifest_sha256": "feab2f3ab4b62602dc89dbc025b53a7e17041ce2efa3227269d16eb4fc65e1c2",
+  "scope": "candidate components only; virtual and physical acceptance separate",
+  "filesystem_growth": "physical offline installer expands data/development to partition capacity"
+}

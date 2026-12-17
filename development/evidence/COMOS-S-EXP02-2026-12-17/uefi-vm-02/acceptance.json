@@ -1,0 +1,35 @@
+{
+  "schema": "comos.exp02.vm.acceptance.v1",
+  "state": "NORMAL_BOOT_DEVELOPMENT_AND_REBOOT_VERIFIED",
+  "scope": "COMOS kernel/userspace under UEFI KVM on 10.163.80.169; not physical installed acceptance",
+  "installation_manifest_sha256": "0c17a5c5e74526646c121594cf6533ac036cffcc14eb2e26c73e1cd98c2285d8",
+  "passed": [
+    "UEFI GRUB boot",
+    "SSH public key authentication",
+    "sudo administration",
+    "DHCP DNS HTTPS",
+    "Git HTTPS clone of SIS-COMOS at 9c2e862",
+    "CMake C++20 build and CTest",
+    "real comos-core C++17 build with warnings as errors",
+    "SFTP byte-identical roundtrip",
+    "reboot boot_id changed",
+    "node identity and source/receipt/SFTP hashes persisted",
+    "native programs and HTTPS after reboot"
+  ],
+  "pending": [
+    "normal-image recovery entry",
+    "offline media boot and preflight",
+    "physical deployment and boot",
+    "physical LAN acceptance"
+  ],
+  "file_hashes": {
+    "/opt/comos-dev/projects/exp02-native-02/main.cpp": "e1854a031ccd4276d4c10ea3c5d3cbdd52499b2e7db470d736eb307ea6863d2a",
+    "/opt/comos-dev/projects/exp02-native-02/receipt.json": "80e8ed01e71e5f149639e5d3621d73e22fca9094b1c554b52e5194757cc0b774",
+    "/opt/comos-dev/projects/sftp-roundtrip.txt": "a06532d123abdb6a297b2c367e4b438fa2f4ca286a1ceb6523a2dc38f53ac368"
+  },
+  "node_id": "e377b0f7fb5945fb840f58cf5d40ea1e",
+  "boot_ids": [
+    "d63cd3a7-cea2-4bc0-b5c4-91d9a53a1671",
+    "79b3834d-b46e-4ac2-b55a-9fbd07a26016"
+  ]
+}

@@ -32,3 +32,26 @@ Preservar fontes/artefatos fora desse disco antes da instalação é gate obriga
 Pendrive previamente aceito não foi regravado. Nenhum disco interno, serviço de
 rede ou regra de firewall do host foi alterado. Boot físico USB bem-sucedido
 continua sendo relato do mantenedor; não foi repetido nesta sessão.
+
+## Construção e ensaio UEFI desta continuação
+
+- `checks-build-fixes/`: regressões repetidas no 169, 124 aprovadas e uma omissão.
+- `installation-manifest.json`: componentes da geração admitida, não contém
+  chaves privadas nem credencial de console. Imagens privadas permanecem fora do Git.
+- `uefi-vm-02/`: lançamento, serial, CMake/CTest, SFTP e comparação antes/depois
+  do reboot. `acceptance.json` qualifica somente execução virtual.
+- `native-cmake.log` conserva a falha anterior causada pela remoção dos módulos;
+  `native-cmake-02.log` registra a execução corrigida.
+- `native-source-build.log`: clone e build real passaram; comando de auditoria
+  seguinte usou expansão de chaves não suportada pelo shell BusyBox. Verificações
+  foram corrigidas e registradas em `before-reboot.log` e `after-reboot.log`.
+
+Mídia offline e recuperação ainda em ensaio no momento deste registro.
+Nenhum disco físico nem pendrive foi regravado.
+
+- `offline-media-regression.log`: duas regressões adicionais de GPT passaram
+  no 169; total combinado de fonte: **126 aprovadas, uma omissão**.
+- `offline-media-01/`: primeira mídia iniciou por UEFI em recuperação sem rede
+  e montou o bundle somente leitura, mas extração falhou: BusyBox tar não tem
+  `-z`. Helper corrigido para gunzip + tar por pipe; correção ainda exige novo
+  ensaio. Nenhuma instalação foi executada automaticamente.

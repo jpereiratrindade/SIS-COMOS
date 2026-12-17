@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Prepare a sealed bundle in RAM; install only with an explicit erase serial."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def digest(path):
+    with path.open('rb') as stream: return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--prepare', action='store_true', help='Verify/extract into RAM and inspect destination; never write disks')
+    parser.add_argument('--install', action='store_true')
+    parser.add_argument('--authorize-erase-serial')
+    args = parser.parse_args()
+    try:
+        if os.geteuid() != 0: raise ValueError('Use local sudo for offline administration')
+        if args.prepare and args.install: raise ValueError('Choose preparation or explicit installation')
+        if args.install != bool(args.authorize_erase_serial): raise ValueError('Installation requires explicit erase serial')
+        if 'comos.mode=recovery' not in Path('/proc/cmdline').read_text().split():
+            raise ValueError('Offline recovery boot required')
+        config = json.loads(Path('/etc/comos/offline-installation.json').read_text())
+        media, ram = Path('/mnt/comos-install-bundle'), Path('/run/comos-offline')
+        if not os.path.ismount(media):
+            device = subprocess.check_output(['/sbin/blkid', '-U', config['bundle_fsuuid']], text=True, timeout=15).strip()
+            if not device.startswith('/dev/'): raise ValueError('Sealed bundle partition unavailable')
+            subprocess.run(['/bin/mount', '-t', 'ext4', '-o', 'ro,noload,nosuid,nodev,noexec', device, str(media)], check=True)
+        archive = media/'bundle.tar.gz'
+        if digest(archive) != config['archive_sha256']: raise ValueError('Offline bundle archive integrity mismatch')
+        if not os.path.ismount(ram):
+            total = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemTotal:')))*1024
+            capacity = config['unpacked_bytes']+256*1024**2
+            if total < capacity+1024**3: raise ValueError('Insufficient RAM for offline extraction')
+            ram.mkdir(mode=0o700)
+            subprocess.run(['/bin/mount', '-t', 'tmpfs', '-o', 'mode=0700,nosuid,nodev,noexec,size='+str(capacity), 'tmpfs', str(ram)], check=True)
+            # This BusyBox profile exposes gunzip separately; tar has no -z.
+            with subprocess.Popen(['/bin/gunzip', '-c', str(archive)], stdout=subprocess.PIPE) as decompressor:
+                try:
+                    subprocess.run(['/bin/tar', '-xf', '-', '-C', str(ram)],
+                                   stdin=decompressor.stdout, check=True, timeout=180)
+                finally:
+                    decompressor.stdout.close()
+                if decompressor.wait(timeout=15): raise ValueError('Offline decompression failed')
+            (ram/'context.json').write_text(json.dumps(config, sort_keys=True)+'\n')
+        if json.loads((ram/'context.json').read_text()) != config: raise ValueError('Different RAM extraction context; reboot recovery')
+        if digest(ram/'installation-manifest.json') != config['manifest_sha256']: raise ValueError('Extracted manifest integrity mismatch')
+        print('COMOS_OFFLINE_BUNDLE_VERIFIED; extraction is in RAM; no destination writes', flush=True)
+        command = [sys.executable, '-B', str(ram/'installer/scripts/comos-s-install.py'),
+                   '--bundle', str(ram), '--manifest-sha256', config['manifest_sha256']]
+        if args.install:
+            subprocess.run(command+['install-disk', '--authorize-erase-serial', args.authorize_erase_serial], check=True)
+        else:
+            result = subprocess.run(command+['preflight-disk'])
+            print('COMOS_OFFLINE_READY; preflight_exit='+str(result.returncode)+'; physical installation requires explicit authorization', flush=True)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        parser.exit(1, 'OFFLINE REFUSED/FAILED: '+str(exc)+'\n')
+
+
+if __name__ == '__main__': main()

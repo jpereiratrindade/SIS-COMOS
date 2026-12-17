@@ -1,6 +1,7 @@
 # COMOS-S-EXP02 — instalação física e desenvolvimento nativo
 
-2026-12-17. Estado: **preparação e ensaios no PC de teste; COMOS ainda não
+2026-12-17. Estado: **imagem admitida; boot UEFI, desenvolvimento nativo e
+persistência após reboot verificados em VM no PC de teste. COMOS ainda não
 instalado no disco interno**. Sucede EXP01 sem substituir suas evidências.
 
 ## Destino e intenção
@@ -70,7 +71,7 @@ usa operador UID/GID 1001, HOME em `/data/operator` e projetos executáveis em
 `/opt/comos-dev/projects`. O helper compartilhado conserva UID 1000 por padrão;
 o novo perfil seleciona explicitamente 1001. Não há migração automática do EXP01.
 
-## Candidato implementado; integração ainda pendente
+## Candidato implementado; aceitação física pendente
 
 - `comos_s_development_x86_64_defconfig` e pacote `comos-development`: Git/HTTPS,
   curl, certificados, Make, CMake/CTest, SDK separado e Python do perfil base.
@@ -94,9 +95,32 @@ o novo perfil seleciona explicitamente 1001. Não há migração automática do 
 - `comos-development-check`: programa C++20 via CMake/CTest, executado pelo
   operador em volume autorizado; recibo não declara persistência após reboot.
 
-No momento deste commit, construção de `base-packages` segue no 169 com ferramentas
-host extraídas em staging privado, sem instalação de RPMs no Fedora. Ainda não
-há imagem EXP02 admitida, boot virtual validado ou instalação física aprovada.
+As partes da imagem foram admitidas no 169. A primeira tentativa de admissão
+recusou um alias de ferramenta; a seguinte detectou sanitização de RPATH do host.
+O pipeline agora finaliza ferramentas host antes de registrar seus hashes,
+incluindo construção explícita de host-patchelf. Importação do kernel aceita
+somente uma cópia existente byte a byte igual ao SHA fixado, sem sobrescrevê-la.
+
+Primeiro boot virtual revelou que a limpeza geral do Buildroot remove também
+arquivos `.cmake`. O post-build restaura os dados completos do CMake a partir da
+árvore de pacotes verificada para a composição descartável, após essa limpeza.
+A árvore de dados integra o recibo da base; o cache original não é finalizado.
+
+A geração corrigida passou por UEFI/GRUB, DHCP/DNS/HTTPS, SSH por chave, sudo,
+SFTP, clone HTTPS do SIS-COMOS, CMake/C++20/CTest e compilação da fonte real
+comos-core com warnings como erros. Reboot mudou boot_id e preservou identidade,
+fontes, recibo e arquivo transferido; programas e HTTPS funcionaram novamente.
+Isso é execução COMOS sob KVM, sem aceitação do hardware instalado.
+
+`comos_s_installer_tools_x86_64_defconfig` e contrato separado fornecem lsblk,
+blkid, e2fsck e resize2fs com fechamento ELF verificado. O compositor offline
+prepara **somente arquivo** de mídia: três partições (ESP, sistema de recuperação
+e bundle comprimido). O disco interno conserva o plano de quatro partições.
+O helper offline extrai o bundle verificado em RAM, inspeciona o destino e não
+instala automaticamente. Escrita exige ação local explícita e serial repetido.
+Primeiro boot da mídia chegou à recuperação, mas tar sem `-z` impediu extração.
+Helper foi corrigido para gunzip + tar por pipe; novo ensaio ainda pendente.
+A mídia não substitui o pendrive previamente aceito nesta etapa.
 
 ## SDK: ensaio real no 169
 
@@ -146,10 +170,9 @@ e resolução foram conservadas. Rust não mudou e não foi ensaiado no alvo.
 
 ## Trabalho necessário para instalação funcional
 
-1. Concluir a construção e admissão das partes; corrigir falhas de integração
-   do compositor sem substituir a evidência original da imagem USB.
-2. Ensaiar imagem de arquivo no 169: UEFI normal/recuperação, DHCP/DNS/HTTPS,
-   SSH/SFTP, sudo, CMake/CTest e persistência após reinicialização.
+1. Validar a entrada de recuperação da imagem normal e o boot da mídia offline,
+   com bundle em RAM e preflight sobre destino virtual.
+2. Preservar candidato e recuperação fora do disco escolhido para instalação.
 3. Preparar mídia offline e recuperação independente do disco de destino;
    apresentar candidato e procedimento concreto antes da aprovação da escrita.
 4. Executar instalação offline autorizada; retirar pendrive e provar boot

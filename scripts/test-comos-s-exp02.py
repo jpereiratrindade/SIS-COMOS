@@ -24,7 +24,7 @@ def main():
     names = ('foundation-storage', 'pkg-source', 'build-state', 'parts-build',
              'contract-engine', 'legacy-contract', 'server-runtime', 'system-generations',
              'server-provision', 'server-profile', 'elf-closure', 'part-image', 'native',
-             'install-plan', 'cdk-status', 'native-sdk', 'installation', 'development-policy')
+             'install-plan', 'cdk-status', 'native-sdk', 'installation', 'development-policy', 'offline-media')
     checks = [(name, ['python3', '-B', 'tests/comos/'+name+'-test.py']) for name in names]
     checks.append(('firewall-netns', ['unshare', '-Urn', 'python3', '-B', 'tests/comos/server-firewall-netns-test.py']))
     for path in (ROOT/'board/comos-s-physical/post-build.sh', ROOT/'board/comos-common/rootfs/usr/bin/comos-status'):

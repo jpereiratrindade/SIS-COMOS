@@ -21,7 +21,12 @@ def main():
     if source.is_symlink() or actual != expected or context['kernel_sha256'] != expected:
         raise ValueError('Pinned USB kernel integrity mismatch')
     destination = output/'images/bzImage'
-    if destination.is_symlink() or destination.exists(): raise ValueError('Preserve existing imported kernel')
+    if destination.is_symlink(): raise ValueError('Preserve symlinked kernel destination')
+    if destination.exists():
+        with destination.open('rb') as stream: existing = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if existing != expected: raise ValueError('Preserve different existing kernel')
+        print('Existing pinned kernel verified; no overwrite or reconstruction.')
+        return
     destination.parent.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(source, destination)
     print('Pinned USB kernel imported; no kernel reconstruction or runtime acceptance.')

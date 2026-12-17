@@ -1,0 +1,2 @@
+sftp> put /run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/build/comos-s-exp02-vm-evidence/sftp-source.txt /opt/comos-dev/projects/sftp-roundtrip.txt
+sftp> get /opt/comos-dev/projects/sftp-roundtrip.txt /run/media/jpereiratrindade/labeco10T/dev/cpp/SIS-COMOS/build/comos-s-exp02-vm-evidence/sftp-return.txt

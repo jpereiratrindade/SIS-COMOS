@@ -1,0 +1,4 @@
+CMake Error: CMake was unable to find a build program corresponding to "Unix Makefiles".  CMAKE_MAKE_PROGRAM is not set.  You probably need to select a different build tool.
+CMake Error: CMAKE_CXX_COMPILER not set, after EnableLanguage
+-- Configuring incomplete, errors occurred!
+FAILED: Command '['cmake', '-S', '/opt/comos-dev/projects/exp02-native-01', '-B', '/opt/comos-dev/projects/exp02-native-01/build']' returned non-zero exit status 1.
