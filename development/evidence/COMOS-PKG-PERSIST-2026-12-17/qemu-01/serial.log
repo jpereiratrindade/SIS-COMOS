@@ -1,0 +1,1 @@
+qemu-system-x86_64: -drive if=virtio,format=raw,file=/tmp/comos-pkg-maintenance-qemu-1pfx6y5k/disk.img,serial=WD-WCC4J0YLSAV2: Block format 'raw' does not support the option 'serial'

@@ -1,0 +1,70 @@
+{
+  "signer": "comos-official-exp01",
+  "sha256": "4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5",
+  "already_trusted": false
+}
+{
+  "store_id": "comos-cdk-core-0.1.0-fa538e306a1a",
+  "name": "comos-cdk-core",
+  "version": "0.1.0",
+  "manifest_sha256": "2922aa3802988c07267eaa2ffc5b51f5ec6630f4dd804c41deecfd45c25222ea",
+  "activated": true,
+  "generation": 3,
+  "repo_url": "http://10.163.80.169:8080",
+  "file": "comos-cdk-core-0.1.0.comos-pkg.tar",
+  "archive_sha256": "21725c1933165a5332207f0f5e079e7c4971b330715010c46ccc3347a540942f"
+}
+{
+  "extension": "comos-cdk-core",
+  "version": "0.1.0",
+  "pkg_root": "/opt/comos-pkg",
+  "tools": {
+    "cc": "/usr/bin/cc",
+    "gcc": "/usr/bin/gcc",
+    "g++": "/usr/bin/g++",
+    "python3": "/usr/bin/python3",
+    "git": "/usr/bin/git",
+    "make": "/usr/bin/make",
+    "cmake": "/usr/bin/cmake"
+  }
+}
+{
+  "schema": "comos.pkg.status.v1",
+  "pkg_root": "/opt/comos-dev/packages/user-store",
+  "abi": "comos-abi-1",
+  "arch": "x86_64",
+  "role": "server",
+  "current_generation": 3,
+  "active_packages": [
+    "comos-cdk-core-0.1.0-fa538e306a1a",
+    "nano-8.3.1-fc42-36b14dd38002"
+  ],
+  "installed_count": 3
+}
+[
+  {
+    "generation": 1,
+    "active": false,
+    "created_unix": 1797517784,
+    "packages": [
+      "nano-8.3.0-fc42-f736a6df3162"
+    ]
+  },
+  {
+    "generation": 2,
+    "active": false,
+    "created_unix": 1797518184,
+    "packages": [
+      "nano-8.3.1-fc42-36b14dd38002"
+    ]
+  },
+  {
+    "generation": 3,
+    "active": true,
+    "created_unix": 1797525456,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a",
+      "nano-8.3.1-fc42-36b14dd38002"
+    ]
+  }
+]

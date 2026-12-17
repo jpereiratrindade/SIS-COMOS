@@ -75,6 +75,11 @@ def main() -> int:
     p_init.add_argument('--signer', required=True)
     p_init.add_argument('--abi', dest='init_abi', default=DEFAULT_ABI)
 
+    p_trust = sub.add_parser('trust-add', parents=[common], help='Pin an explicit public key without replacing existing trust')
+    p_trust.add_argument('--key', type=Path, required=True)
+    p_trust.add_argument('--signer', required=True)
+    p_trust.add_argument('--sha256', required=True)
+
     p_kg = sub.add_parser('keygen', parents=[common], help='Generate Ed25519 signing keypair via OpenSSL')
     p_kg.add_argument('signer')
     p_kg.add_argument('--out-dir', type=Path, required=True)
@@ -159,7 +164,9 @@ def main() -> int:
                 rootfs=args.rootfs,
                 libc_path=args.libc,
             )
-            if args.cmd == 'verify':
+            if args.cmd == 'trust-add':
+                out = store.trust_add(args.key, args.signer, args.sha256)
+            elif args.cmd == 'verify':
                 man, _, _, _ = verify_package(
                     args.package,
                     trust_dir,

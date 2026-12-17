@@ -20,9 +20,9 @@ COMOS-W remains optional; the 169 is the headless COMOS-S repository server.
 | M1 / R3,R4 | Python zlib, terminfo, ABNT2, chrony, persistent logs, observability | UEFI boot, actual reboot/persistence, recovery, degraded health tests | PASS in M1 QEMU; physical activation pending |
 | M2 / R2 | Separate admin, dev and normal accounts | Distinct UIDs, private homes, only admin has administrative authority | PASS in private snapshot-derived QEMU candidate, including SSH; physical activation pending |
 | M3 / R1 | Signed inactive-root update, boot trial, automatic rollback | Successful trial confirmed; failed trial returns to previous root; data/dev hashes unchanged | GRUB trial/panic rollback/confirmation PASS in QEMU; signed migration primitives tested on files only; complete migration bundle and hardware pending |
-| M4 / R3 | ELF/GLIBC admission, source pipeline, signed catalog, HTTP server/client | Rejected incompatible/tampered package; LAN fetch/install from 169 | PASS on host, QEMU and live trial; reboot persistence PASS only in candidate VM |
+| M4 / R3 | ELF/GLIBC admission, source pipeline, signed catalog, HTTP server/client | Rejected incompatible/tampered package; LAN fetch/install from 169 | PASS on host, exact-artifact QEMU (including tamper refusal) and physical 169 after reboot; standard client and boot service accepted |
 | M5 / R5 | Native self-hosting; optional COMOS-W | Build/package/run inside COMOS; full OS rebuild distinguished from sample compilation | SDK sandbox and nonroot QEMU native development PASS; real comos-core CMake/C++20/CTest PASS on 169; full OS rebuild pending |
-| M6 | Combined acceptance and delivery | QEMU gates before live changes; physical identity and disk invariants before/after | Source and virtual evidence retained; physical root/account/A/B migration not performed |
+| M6 | Combined acceptance and delivery | QEMU gates before live changes; physical identity and disk invariants before/after | Repository-only root integration physically accepted; combined roles/M1/A/B activation remains pending |
 
 ## Observed physical baseline
 
@@ -63,11 +63,12 @@ claim that staging a bundle activated a boot slot.
   management CIDRs from sealed server policy. Two signed packages: Nano and
   comos-cdk-core. Official experiment signer: `comos-official-exp01`; pinned
   public-key SHA-256: `4fd22347b50e397863257a16a0bcb2847dd7d3a944f981c205fe3cb020a17ab5`.
-- Live trial code/state: `/data/pkg-repo-runtime`; stop with
-  `sudo python3 /data/operator/comos-repo-official-01/tools/comos-pkg-repo-live.py stop`.
-  This restores the prior firewall. Trial process/firewall do not survive reboot;
-  published data do. Installed Nano test store is separate from prior packages:
-  `/opt/comos-dev/packages/official-repo-trial`.
+- The earlier live trial was stopped before offline integration. Its `trial.json`
+  is historical. The installed `/etc/init.d/S60comos-pkg-repo` now starts the
+  repository at boot with persistent data/logs and sealed firewall policy.
+  The standard `comos-pkg` client works in the existing operator store, preserving
+  Nano and generations 1–2; signed CDK installation created generation 3.
+  The earlier `/opt/comos-dev/packages/official-repo-trial` remains separate.
 - `physical-native-build.log`: real comos-core source built with native CMake,
   C++20 and warnings as errors, CTest passed, binary inventory executed on 169.
 - `physical-after-repo.json`: excluded sda GPT/geometry unchanged. This is not a
@@ -97,5 +98,19 @@ tests. It has no qualified producer or recovery medium yet. Before hardware:
 generate and sign concrete GPT/ESP/root artifacts, test the exact migration and
 rollback in QEMU, independently preserve backups and boot offline recovery.
 
-Physical account changes, root replacement, partition edits, reboot and full OS
+Physical account changes, A/B partition edits, full M1 activation and full OS
 self-rebuild remain undone. COMOS-W is optional and has not been enabled on 169.
+
+## Repository integration accepted on physical hardware
+
+`development/evidence/COMOS-PKG-PERSIST-2026-12-17/` records a bounded offline
+RAM update, normal reboot and independent root readback. New root SHA-256:
+`4bc6b184c9d2f0495f5562b512128f22022e978a776988aae27d9cefa9610610`.
+Root remains RO; original kernel, EFI loader and GRUB configuration were restored.
+Both disks retain their GPT/geometry; account/sudo/development configuration bytes
+are unchanged. The repository runs as comoss and serves both signed packages.
+This is not physical A/B or power-loss acceptance. Earlier snapshot-derived
+candidates and migration notes describe the old root; rebase future artifacts
+on the newly accepted root before further physical work.
+
+See [COMOS-PKG operations](docs/comos/server/COMOS-PKG-OPERATIONS.md).

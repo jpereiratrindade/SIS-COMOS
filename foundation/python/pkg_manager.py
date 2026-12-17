@@ -660,6 +660,32 @@ class PkgStore:
         obj = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_pairs)
         return validate_manifest_dict(obj)
 
+    def trust_add(self, key: Path, signer: str, expected_sha256: str) -> dict:
+        self._require_unprivileged()
+        if not RE_SIGNER.fullmatch(signer) or not RE_SHA256.fullmatch(expected_sha256):
+            raise ValueError('Explicit signer and pinned public-key SHA-256 required')
+        if not (self.root/'abi').is_file() or self.trust_dir != self.root/'trust':
+            raise ValueError('Initialize a private store before adding trust')
+        for directory in (self.root, self.trust_dir):
+            info = directory.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                raise ValueError('Trust requires private caller-owned directories')
+        validate_ed25519_pubkey(Path(key))
+        raw = _read_regular(Path(key), MANIFEST_LIMIT)
+        if hashlib.sha256(raw).hexdigest() != expected_sha256:
+            raise ValueError('Public-key fingerprint mismatch')
+        lock = self._lock()
+        try:
+            destination = self.trust_dir/(signer+'.pub.pem')
+            exists = os.path.lexists(destination)
+            if exists:
+                if _read_regular(destination, MANIFEST_LIMIT) != raw:
+                    raise ValueError('Signer already pinned to another key; replacement refused')
+            else:
+                _atomic_write_bytes(destination, raw, mode=0o400)
+            return {'signer': signer, 'sha256': expected_sha256, 'already_trusted': exists}
+        finally: os.close(lock)
+
     def verify_installed(self, store_id: str) -> dict:
         if not RE_STORE_ID.fullmatch(store_id):
             raise ValueError(f'invalid store_id: {store_id}')

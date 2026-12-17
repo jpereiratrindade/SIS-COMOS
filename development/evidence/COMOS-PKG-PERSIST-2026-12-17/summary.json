@@ -1,0 +1,24 @@
+{
+  "schema": "comos.pkg.persistence.acceptance.v1",
+  "state": "PASS",
+  "target": "10.163.80.169",
+  "physical_applied": true,
+  "boot_id_changed": true,
+  "root_read_only": true,
+  "both_disks_gpt_geometry_unchanged": true,
+  "original_boot_restored": true,
+  "independent_root_readback": true,
+  "repository_started_by_init": true,
+  "repository_uid": 1000,
+  "standard_client_install_and_execution": true,
+  "previous_active_packages_preserved": true,
+  "current_package_generation": 3,
+  "not_accepted": [
+    "physical A/B",
+    "power-loss recovery",
+    "physical user-role activation",
+    "full M1 activation",
+    "full self-hosted OS rebuild",
+    "COMOS-W"
+  ]
+}

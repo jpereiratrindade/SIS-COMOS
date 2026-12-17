@@ -1,0 +1,15 @@
+mcopy (GNU mtools) 4.0.49
+configured with the following options: enable-xdf disable-vold disable-new-vold disable-debug enable-raw-term 
+Hidden (32) does not match sectors (63)
+Error converting to codepage 850 Invalid argument
+Error setting code page
+Cannot initialize '::'
+Traceback (most recent call last):
+  File "/data/operator/.pkg-repository-upload-01/comos-pkg-maintenance-stage.py", line 135, in <module>
+  File "/data/operator/.pkg-repository-upload-01/comos-pkg-maintenance-stage.py", line 110, in main
+  File "/data/operator/.pkg-repository-upload-01/comos-pkg-maintenance-stage.py", line 108, in verify
+  File "/data/operator/.pkg-repository-upload-01/comos-pkg-maintenance-stage.py", line 106, in copy
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/opt/comos-dev/maintenance-tools/pkg-repository-01/mcopy', '-o', '-i', '/dev/sdb1', '::/EFI/BOOT/grub.cfg', '/data/state/pkg-repository-01/readback/file']' returned non-zero exit status 1.

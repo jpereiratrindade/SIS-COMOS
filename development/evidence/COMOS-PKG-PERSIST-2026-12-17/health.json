@@ -1,0 +1,1 @@
+{"schema": "comos.pkg.repo.health.v1", "status": "ok", "root": "/data/pkg-repo", "port": 8080, "index_present": true, "package_count": 2}

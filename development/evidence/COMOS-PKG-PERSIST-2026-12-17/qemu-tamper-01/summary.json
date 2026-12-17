@@ -1,0 +1,9 @@
+{
+  "schema": "comos.pkg.maintenance.qemu.v1",
+  "state": "PASS",
+  "exact_root_artifact": true,
+  "offline_ram_update": false,
+  "normal_boot_restored": true,
+  "tampered_payload_refused_root_unchanged": true,
+  "physical_applied": false
+}

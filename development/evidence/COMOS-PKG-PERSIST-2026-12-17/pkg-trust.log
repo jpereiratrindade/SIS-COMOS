@@ -1,0 +1,6 @@
+test_explicit_add_preserves_existing_and_refuses_replacement (__main__.Trust.test_explicit_add_preserves_existing_and_refuses_replacement) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.028s
+
+OK

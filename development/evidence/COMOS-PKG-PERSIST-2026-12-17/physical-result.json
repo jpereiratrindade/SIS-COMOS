@@ -1,0 +1,9 @@
+{
+  "schema": "comos.pkg.root.update.result.v1",
+  "state": "UPDATED",
+  "root_partuuid": "4677507e-4d8d-460b-af0e-7a2b8428db25",
+  "serial": "WD-WCC4J0YLSAV2",
+  "partition_table_written": false,
+  "other_disks_opened": false,
+  "root_sha256": "4bc6b184c9d2f0495f5562b512128f22022e978a776988aae27d9cefa9610610"
+}

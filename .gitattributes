@@ -3,3 +3,5 @@ development/evidence/COMOS-S-EXP02-2026-12-17/**/serial.log -diff
 development/evidence/COMOS-S-EXP02-2026-12-17/**/recovery-ssh-refused.log -diff
 development/evidence/COMOS-5P-2026-12-17/*qemu*/*.log -diff
 development/evidence/COMOS-5P-2026-12-17/foundation-final.log -diff
+development/evidence/COMOS-PKG-PERSIST-2026-12-17/*qemu*/serial.log -diff
+development/evidence/COMOS-PKG-PERSIST-2026-12-17/physical-stage*.log -diff

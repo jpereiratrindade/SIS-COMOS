@@ -1,0 +1,29 @@
+{
+  "schema": "comos.pkg.root.update.result.v1",
+  "state": "UPDATED",
+  "root_partuuid": "4677507e-4d8d-460b-af0e-7a2b8428db25",
+  "serial": "WD-WCC4J0YLSAV2",
+  "partition_table_written": false,
+  "other_disks_opened": false,
+  "root_sha256": "4bc6b184c9d2f0495f5562b512128f22022e978a776988aae27d9cefa9610610",
+  "independent_root_sha256": "4bc6b184c9d2f0495f5562b512128f22022e978a776988aae27d9cefa9610610",
+  "original_boot_restored": {
+    "grub.cfg": true,
+    "bootx64.efi": true
+  },
+  "service_pid": 297,
+  "service_uid": "Uid:\t1000\t1000\t1000\t1000",
+  "service_log_exists": true,
+  "kernel": "6.18.7",
+  "firewall": "table inet comos_server {\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state invalid drop\n\t\tct state established,related accept\n\t\tiifname \"eth0\" udp sport 67 udp dport 68 accept\n\t\tiifname \"eth0\" ip saddr { 10.0.2.0/24, 10.163.80.0/24 } tcp dport 22 accept\n\t\tiifname \"eth0\" ip saddr { 10.0.2.0/24, 10.163.80.0/24 } tcp dport 8080 accept\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter - 10; policy drop;\n\t}\n}\n",
+  "protected_files_unchanged": [
+    "/etc/passwd",
+    "/etc/group",
+    "/etc/shadow",
+    "/etc/sudoers",
+    "/etc/profile",
+    "/etc/sudoers.d/comos-development",
+    "/etc/comos/profile.conf",
+    "/etc/comos/devarea.conf"
+  ]
+}

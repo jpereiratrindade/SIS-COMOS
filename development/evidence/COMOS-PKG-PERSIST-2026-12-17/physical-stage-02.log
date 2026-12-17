@@ -1,0 +1,24 @@
+mcopy (GNU mtools) 4.0.49
+configured with the following options: enable-xdf disable-vold disable-new-vold disable-debug enable-raw-term 
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+Hidden (32) does not match sectors (63)
+{
+  "schema": "comos.pkg.maintenance.stage.v1",
+  "state": "BOOT_ARMED_ONCE",
+  "root_unchanged": true,
+  "partition_table_written": false,
+  "receipt_sha256": "4cae9d8f1d390ca8a2a5910751151cdfc1026e8033fd9c5aaf0f657b6b9fc50f",
+  "boot_id_before": "4bde8151-e0ad-4421-b2a1-3cd4cbac864e"
+}

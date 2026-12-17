@@ -1,0 +1,20 @@
+{
+  "manifest_sha256": "2dd818224d5595dbf10420edb3f3b3da54f5d495ed4391ef58070f6d495b97d4",
+  "serial": "WD-WCC4J0YLSAV2",
+  "root_partuuid": "4677507e-4d8d-460b-af0e-7a2b8428db25",
+  "data_partuuid": "ce7f9221-6d3a-4dc6-87b5-9fe1dade352e",
+  "esp_partuuid": "d0b38876-977c-44df-9ee4-7f41e89d0fa3",
+  "root_partition_bytes": 4294967296,
+  "payload_relative": "state/pkg-repository-01",
+  "maintenance_grub_sha256": "17b29e0ac448e8fdd794d049210bbf42174bb0e453994d81143be60e9d5a098c",
+  "maintenance_bootloader_sha256": "fb74bd9ac15c59d2ef973829def7023b83cafa65805433887e72b8e219c0d53f",
+  "root_before_sha256": "e41d0640ec0c63884e753a228419f1de38e093e81b865c74278a7366dc187f9c",
+  "root_after_sha256": "4bc6b184c9d2f0495f5562b512128f22022e978a776988aae27d9cefa9610610",
+  "initramfs_sha256": "2cde1888bf7d71b8b71cb77eb899f36bf72a2c59ccef4a04dec1f336c1bcaaa9",
+  "maintenance_kernel_sha256": "07e16e78fef2c0289a3d707cfbeb3f4d2aedd80fb2b4fb37af33be7fe99cc4b4",
+  "physical_applied": false,
+  "acceptance": "PENDING_QEMU",
+  "original_esp_sha256": "353f83f45ee725ba5a3d2738a2a5d45657929226434edafb2a517843d761e6fa",
+  "original_grub_sha256": "ce5a783280c684383cb3971e0cf8ec9184172dd7014847906af1855127020747",
+  "original_loader_sha256": "e2edba9c36ae4d4da55d481e64a3db7c651e3f061dbf242198dbae5fd17f5cdf"
+}
