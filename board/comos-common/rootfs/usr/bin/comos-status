@@ -8,6 +8,28 @@ if [ -r /etc/os-release ]; then
     cat /etc/os-release
 fi
 
+printf '=== uptime ===\n'
+cat /proc/uptime
+
+printf '=== server (recorded startup and DHCP state) ===\n'
+if command -v comos-server >/dev/null 2>&1; then
+    comos-server status || printf 'STATE=UNAVAILABLE\nCAUSE=server-status-failed\n'
+fi
+
+printf '=== network (observed) ===\n'
+if command -v ip >/dev/null 2>&1; then
+    ip -4 addr show || :
+    ip -4 route show || :
+fi
+printf '=== resolver ===\n'
+if [ -r /etc/resolv.conf ]; then cat /etc/resolv.conf; else printf 'UNAVAILABLE\n'; fi
+printf '=== filesystem capacity ===\n'
+df -h || :
+printf '=== development tools (presence only) ===\n'
+for tool in git cc gcc c++ g++ make cmake python3 curl; do
+    if command -v "$tool" >/dev/null 2>&1; then command -v "$tool"; else printf '%s: absent\n' "$tool"; fi
+done
+
 printf '=== mounts (/ and /data) ===\n'
 awk '$2 == "/" || $2 == "/data" { print $1, $2, $3, $4 }' /proc/mounts
 

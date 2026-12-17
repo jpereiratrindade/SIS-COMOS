@@ -3,6 +3,7 @@
 """COMOS Development Kit (CDK) CLI shared by COMOS-W and COMOS-S."""
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,26 +23,36 @@ from dev_workspace import (
 )
 
 
-def cmd_status(store: DevFileStore) -> int:
-    tools = probe_toolchains(store.canon_root)
+def cmd_status(dev_root: Path) -> int:
+    dev_root = dev_root.resolve()
+    tools = probe_toolchains(dev_root)
     available = [k for k, v in tools.items() if v['status'] == 'available']
     c_ready = any(tools[k]['status'] == 'available' for k in ('cc', 'gcc'))
+    cpp_ready = any(tools[k]['status'] == 'available' for k in ('c++', 'g++'))
     rust_ready = tools['rustc']['status'] == 'available'
     py_ready = tools['python3']['status'] == 'available'
     payload = {
         'schema': 'comos.cdk.status.v1',
-        'dev_root': str(store.canon_root),
-        'executable': is_dev_root_executable(store.canon_root),
-        'toolchain_dir': str(store.canon_root / 'toolchains'),
+        'dev_root': str(dev_root),
+        'exists': dev_root.is_dir(),
+        'writable': dev_root.is_dir() and os.access(dev_root, os.W_OK | os.X_OK),
+        'executable': is_dev_root_executable(dev_root),
+        'toolchain_dir': str(dev_root / 'toolchains'),
         'available_tools': available,
         'tools': tools,
         'capabilities': {
-            'c_cpp_native': c_ready,
+            'c_native': c_ready,
+            'cpp_native': cpp_ready,
+            'c_cpp_native': c_ready and cpp_ready,
             'rust_native': rust_ready,
             'python_native': py_ready,
-            'self_hosting_ready': bool(c_ready and tools['make']['status'] == 'available' and py_ready),
+            'self_hosting_ready': False,
         },
+        'acceptance': 'Tool version probes only; compilation, ABI compatibility, persistence and self-hosting require execution tests.',
     }
+    payload['capabilities']['development_prerequisites'] = bool(
+        c_ready and cpp_ready and py_ready and payload['writable'] and payload['executable']
+        and all(tools[k]['status'] == 'available' for k in ('git', 'make', 'cmake')))
     print(json.dumps(payload, indent=2, ensure_ascii=True))
     return 0
 
@@ -77,10 +88,10 @@ def main() -> int:
     p_plan.add_argument('argv', nargs=argparse.REMAINDER)
 
     args = parser.parse_args()
-    store = DevFileStore(args.dev_root or default_dev_root())
     try:
         if args.cmd == 'status':
-            return cmd_status(store)
+            return cmd_status(args.dev_root or default_dev_root())
+        store = DevFileStore(args.dev_root or default_dev_root())
         if args.cmd == 'init':
             return cmd_init(store, args.name, args.template)
         if args.cmd == 'plan':

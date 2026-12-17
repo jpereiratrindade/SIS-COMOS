@@ -1,0 +1,131 @@
+{
+  "schema": "comos.exp02.validation.v1",
+  "hostname": "fedora",
+  "timestamp": "2026-12-17T10:44:32.255175+00:00",
+  "checks": [
+    {
+      "name": "foundation-storage",
+      "exit_code": 0,
+      "tests": 4,
+      "skipped": 0
+    },
+    {
+      "name": "pkg-source",
+      "exit_code": 0,
+      "tests": 7,
+      "skipped": 0
+    },
+    {
+      "name": "build-state",
+      "exit_code": 0,
+      "tests": 2,
+      "skipped": 0
+    },
+    {
+      "name": "parts-build",
+      "exit_code": 0,
+      "tests": 16,
+      "skipped": 0
+    },
+    {
+      "name": "contract-engine",
+      "exit_code": 0,
+      "tests": 22,
+      "skipped": 0
+    },
+    {
+      "name": "legacy-contract",
+      "exit_code": 0,
+      "tests": 4,
+      "skipped": 0
+    },
+    {
+      "name": "server-runtime",
+      "exit_code": 0,
+      "tests": 17,
+      "skipped": 0
+    },
+    {
+      "name": "system-generations",
+      "exit_code": 1,
+      "tests": 7,
+      "skipped": 0
+    },
+    {
+      "name": "server-provision",
+      "exit_code": 0,
+      "tests": 5,
+      "skipped": 0
+    },
+    {
+      "name": "server-profile",
+      "exit_code": 0,
+      "tests": 6,
+      "skipped": 0
+    },
+    {
+      "name": "elf-closure",
+      "exit_code": 0,
+      "tests": 3,
+      "skipped": 0
+    },
+    {
+      "name": "part-image",
+      "exit_code": 0,
+      "tests": 1,
+      "skipped": 0
+    },
+    {
+      "name": "native",
+      "exit_code": 0,
+      "tests": 7,
+      "skipped": 1
+    },
+    {
+      "name": "install-plan",
+      "exit_code": 0,
+      "tests": 3,
+      "skipped": 0
+    },
+    {
+      "name": "cdk-status",
+      "exit_code": 0,
+      "tests": 3,
+      "skipped": 0
+    },
+    {
+      "name": "native-sdk",
+      "exit_code": 0,
+      "tests": 3,
+      "skipped": 0
+    },
+    {
+      "name": "firewall-netns",
+      "exit_code": 0,
+      "tests": 2,
+      "skipped": 0
+    },
+    {
+      "name": "post-build.sh-syntax",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0
+    },
+    {
+      "name": "comos-status-syntax",
+      "exit_code": 0,
+      "tests": 0,
+      "skipped": 0
+    }
+  ],
+  "scope": "source regressions on the running host; not installed COMOS acceptance",
+  "not_run": [
+    "Rust foundation unchanged",
+    "full Buildroot build",
+    "installed physical boot",
+    "physical COMOS operational acceptance"
+  ],
+  "tests": 112,
+  "skipped": 1,
+  "state": "failed"
+}

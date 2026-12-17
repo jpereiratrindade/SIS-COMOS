@@ -1,0 +1,12 @@
+x86_64-buildroot-linux-gnu-gcc (Buildroot 2021.11-18033-g83947c7bb6) 14.3.0
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+x86_64-buildroot-linux-gnu-g++ (Buildroot 2021.11-18033-g83947c7bb6) 14.3.0
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+COMOS native SDK C++ OK
+{"schema":1,"arch":"x86_64","kernel":"6.19.14-108.fc42.x86_64","cpu_online":4,"ram_pages":3944913,"page_bytes":4096,"gpu_devices":[],"pci_scan_complete":false}

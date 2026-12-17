@@ -18,6 +18,8 @@ COMOS_DEV_MODE="partuuid-explicit"
 COMOS_DEV_DEVICE=""
 COMOS_DEV_PARTUUID=""
 COMOS_DEV_FS_UUID=""
+COMOS_DEV_UID=1000
+COMOS_DEV_GID=1000
 
 write_devarea_state() {
     comos_write_state "$STATE_FILE" \
@@ -57,10 +59,13 @@ load_config() {
                 COMOS_DEV_DEVICE) COMOS_DEV_DEVICE=$_v ;;
                 COMOS_DEV_PARTUUID) COMOS_DEV_PARTUUID=$_v ;;
                 COMOS_DEV_FS_UUID) COMOS_DEV_FS_UUID=$_v ;;
+                COMOS_DEV_UID) COMOS_DEV_UID=$_v ;;
+                COMOS_DEV_GID) COMOS_DEV_GID=$_v ;;
                 *) fail_closed "devconf-invalid" "unknown key in devarea.conf: $_k" ;;
             esac
         done < "$DEV_CONF"
     fi
+    case "$COMOS_DEV_UID:$COMOS_DEV_GID" in 1000:1000|1001:1001) ;; *) fail_closed "devconf-invalid" "unsupported development owner" ;; esac
 }
 
 extract_blkid_field() {
@@ -173,7 +178,7 @@ start)
         [ "$(stat -c '%u:%g:%a' "$MOUNT_POINT")" = 0:0:755 ] || \
         fail_closed "marker-invalid" "layout changed after replay" "$DEV" "$PARTUUID" "$FS_UUID"
 
-    for sub_spec in "projects:1000:1000:700" "toolchains:0:0:755" "packages:1000:1000:700"; do
+    for sub_spec in "projects:$COMOS_DEV_UID:$COMOS_DEV_GID:700" "toolchains:0:0:755" "packages:$COMOS_DEV_UID:$COMOS_DEV_GID:700"; do
         sub_name=${sub_spec%%:*}
         rest=${sub_spec#*:}
         sub_uid=${rest%%:*}

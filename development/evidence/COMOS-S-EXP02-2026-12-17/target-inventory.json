@@ -1,0 +1,452 @@
+{
+  "schema": "comos.target.inventory.v1",
+  "timestamp": "2026-12-17T10:40:20.602424+00:00",
+  "hostname": "fedora",
+  "scope": "read-only inventory; no disk/content/network acceptance",
+  "uefi": true,
+  "os_release": "NAME=\"Fedora Linux\"\nVERSION=\"42 (Workstation Edition)\"\nRELEASE_TYPE=stable\nID=fedora\nVERSION_ID=42\nVERSION_CODENAME=\"\"\nPLATFORM_ID=\"platform:f42\"\nPRETTY_NAME=\"Fedora Linux 42 (Workstation Edition)\"\nANSI_COLOR=\"0;38;2;60;110;180\"\nLOGO=fedora-logo-icon\nCPE_NAME=\"cpe:/o:fedoraproject:fedora:42\"\nDEFAULT_HOSTNAME=\"fedora\"\nHOME_URL=\"https://fedoraproject.org/\"\nDOCUMENTATION_URL=\"https://docs.fedoraproject.org/en-US/fedora/f42/\"\nSUPPORT_URL=\"https://ask.fedoraproject.org/\"\nBUG_REPORT_URL=\"https://bugzilla.redhat.com/\"\nREDHAT_BUGZILLA_PRODUCT=\"Fedora\"\nREDHAT_BUGZILLA_PRODUCT_VERSION=42\nREDHAT_SUPPORT_PRODUCT=\"Fedora\"\nREDHAT_SUPPORT_PRODUCT_VERSION=42\nSUPPORT_END=2026-05-27\nVARIANT=\"Workstation Edition\"\nVARIANT_ID=workstation\n",
+  "kernel": {
+    "exit_code": 0,
+    "value": "Linux 6.19.14-108.fc42.x86_64 x86_64 GNU/Linux",
+    "error": ""
+  },
+  "cpu": {
+    "exit_code": 0,
+    "value": {
+      "lscpu": [
+        {
+          "field": "Architecture:",
+          "data": "x86_64"
+        },
+        {
+          "field": "CPU op-mode(s):",
+          "data": "32-bit, 64-bit"
+        },
+        {
+          "field": "Address sizes:",
+          "data": "36 bits physical, 48 bits virtual"
+        },
+        {
+          "field": "Byte Order:",
+          "data": "Little Endian"
+        },
+        {
+          "field": "CPU(s):",
+          "data": "4"
+        },
+        {
+          "field": "On-line CPU(s) list:",
+          "data": "0-3"
+        },
+        {
+          "field": "Vendor ID:",
+          "data": "GenuineIntel"
+        },
+        {
+          "field": "Model name:",
+          "data": "Intel(R) Core(TM) i5-3470 CPU @ 3.20GHz"
+        },
+        {
+          "field": "CPU family:",
+          "data": "6"
+        },
+        {
+          "field": "Model:",
+          "data": "58"
+        },
+        {
+          "field": "Thread(s) per core:",
+          "data": "1"
+        },
+        {
+          "field": "Core(s) per socket:",
+          "data": "4"
+        },
+        {
+          "field": "Socket(s):",
+          "data": "1"
+        },
+        {
+          "field": "Stepping:",
+          "data": "9"
+        },
+        {
+          "field": "CPU(s) scaling MHz:",
+          "data": "96%"
+        },
+        {
+          "field": "CPU max MHz:",
+          "data": "3600,0000"
+        },
+        {
+          "field": "CPU min MHz:",
+          "data": "1600,0000"
+        },
+        {
+          "field": "BogoMIPS:",
+          "data": "6385,13"
+        },
+        {
+          "field": "Flags:",
+          "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid fsgsbase smep erms xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d"
+        },
+        {
+          "field": "Virtualization:",
+          "data": "VT-x"
+        },
+        {
+          "field": "L1d cache:",
+          "data": "128 KiB (4 instances)"
+        },
+        {
+          "field": "L1i cache:",
+          "data": "128 KiB (4 instances)"
+        },
+        {
+          "field": "L2 cache:",
+          "data": "1 MiB (4 instances)"
+        },
+        {
+          "field": "L3 cache:",
+          "data": "6 MiB (1 instance)"
+        },
+        {
+          "field": "NUMA node(s):",
+          "data": "1"
+        },
+        {
+          "field": "NUMA node0 CPU(s):",
+          "data": "0-3"
+        },
+        {
+          "field": "Vulnerability Gather data sampling:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Ghostwrite:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Indirect target selection:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Itlb multihit:",
+          "data": "KVM: Mitigation: Split huge pages"
+        },
+        {
+          "field": "Vulnerability L1tf:",
+          "data": "Mitigation; PTE Inversion; VMX conditional cache flushes, SMT disabled"
+        },
+        {
+          "field": "Vulnerability Mds:",
+          "data": "Mitigation; Clear CPU buffers; SMT disabled"
+        },
+        {
+          "field": "Vulnerability Meltdown:",
+          "data": "Mitigation; PTI"
+        },
+        {
+          "field": "Vulnerability Mmio stale data:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Old microcode:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Reg file data sampling:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Retbleed:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Spec rstack overflow:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Spec store bypass:",
+          "data": "Mitigation; Speculative Store Bypass disabled via prctl"
+        },
+        {
+          "field": "Vulnerability Spectre v1:",
+          "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization"
+        },
+        {
+          "field": "Vulnerability Spectre v2:",
+          "data": "Mitigation; Retpolines; IBPB conditional; IBRS_FW; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected"
+        },
+        {
+          "field": "Vulnerability Srbds:",
+          "data": "Vulnerable: No microcode"
+        },
+        {
+          "field": "Vulnerability Tsa:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Tsx async abort:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Vmscape:",
+          "data": "Mitigation; IBPB before exit to userspace"
+        }
+      ]
+    },
+    "error": ""
+  },
+  "memory": [
+    "MemTotal:       15779652 kB",
+    "MemFree:        12377008 kB",
+    "MemAvailable:   13998776 kB"
+  ],
+  "disks": {
+    "exit_code": 0,
+    "value": {
+      "blockdevices": [
+        {
+          "name": "sda",
+          "path": "/dev/sda",
+          "size": 1000204886016,
+          "type": "disk",
+          "tran": "sata",
+          "model": "WDC WD10EURX-63C57Y0",
+          "serial": "WD-WCC4J3SY1695",
+          "fstype": null,
+          "label": null,
+          "uuid": null,
+          "partuuid": null,
+          "mountpoints": [
+            null
+          ],
+          "children": [
+            {
+              "name": "sda1",
+              "path": "/dev/sda1",
+              "size": 1000203091968,
+              "type": "part",
+              "tran": null,
+              "model": null,
+              "serial": null,
+              "fstype": "ext4",
+              "label": "labeco003",
+              "uuid": "510f7d14-3d00-4001-87f1-d642861847ce",
+              "partuuid": "bea6bea9-da3c-43df-abce-c569d24ae5f4",
+              "mountpoints": [
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "sdb",
+          "path": "/dev/sdb",
+          "size": 1000204886016,
+          "type": "disk",
+          "tran": "sata",
+          "model": "WDC WD10EURX-63UY4Y0",
+          "serial": "WD-WCC4J0YLSAV2",
+          "fstype": null,
+          "label": null,
+          "uuid": null,
+          "partuuid": null,
+          "mountpoints": [
+            null
+          ],
+          "children": [
+            {
+              "name": "sdb1",
+              "path": "/dev/sdb1",
+              "size": 629145600,
+              "type": "part",
+              "tran": null,
+              "model": null,
+              "serial": null,
+              "fstype": "vfat",
+              "label": null,
+              "uuid": "D4A5-F394",
+              "partuuid": "4fae7bc2-fe93-43da-be86-0653ff4fe876",
+              "mountpoints": [
+                "/boot/efi"
+              ]
+            },
+            {
+              "name": "sdb2",
+              "path": "/dev/sdb2",
+              "size": 1073741824,
+              "type": "part",
+              "tran": null,
+              "model": null,
+              "serial": null,
+              "fstype": "ext4",
+              "label": null,
+              "uuid": "76e34300-5d01-44f1-8591-899bba82a6d3",
+              "partuuid": "c81457aa-3f31-45df-851d-3821d7021678",
+              "mountpoints": [
+                "/boot"
+              ]
+            },
+            {
+              "name": "sdb3",
+              "path": "/dev/sdb3",
+              "size": 998500204544,
+              "type": "part",
+              "tran": null,
+              "model": null,
+              "serial": null,
+              "fstype": "btrfs",
+              "label": "fedora",
+              "uuid": "568a936f-7f34-476f-b410-c3653c9ea84d",
+              "partuuid": "09543de1-d6f5-42de-b578-bd77050d8d7a",
+              "mountpoints": [
+                "/home",
+                "/"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "zram0",
+          "path": "/dev/zram0",
+          "size": 8589934592,
+          "type": "disk",
+          "tran": null,
+          "model": null,
+          "serial": null,
+          "fstype": "swap",
+          "label": "zram0",
+          "uuid": "a5129eff-8006-4019-a9ec-868a57b52a99",
+          "partuuid": null,
+          "mountpoints": [
+            "[SWAP]"
+          ]
+        }
+      ]
+    },
+    "error": ""
+  },
+  "addresses": {
+    "exit_code": 0,
+    "value": [
+      {
+        "ifindex": 1,
+        "ifname": "lo",
+        "flags": [
+          "LOOPBACK",
+          "UP",
+          "LOWER_UP"
+        ],
+        "mtu": 65536,
+        "qdisc": "noqueue",
+        "operstate": "UNKNOWN",
+        "group": "default",
+        "txqlen": 1000,
+        "link_type": "loopback",
+        "address": "00:00:00:00:00:00",
+        "broadcast": "00:00:00:00:00:00",
+        "addr_info": [
+          {
+            "family": "inet",
+            "local": "127.0.0.1",
+            "prefixlen": 8,
+            "scope": "host",
+            "label": "lo",
+            "valid_life_time": 4294967295,
+            "preferred_life_time": 4294967295
+          },
+          {
+            "family": "inet6",
+            "local": "::1",
+            "prefixlen": 128,
+            "scope": "host",
+            "noprefixroute": true,
+            "valid_life_time": 4294967295,
+            "preferred_life_time": 4294967295
+          }
+        ]
+      },
+      {
+        "ifindex": 2,
+        "ifname": "enp0s25",
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "mtu": 1500,
+        "qdisc": "fq_codel",
+        "operstate": "UP",
+        "group": "default",
+        "txqlen": 1000,
+        "link_type": "ether",
+        "address": "0c:54:a5:bd:15:07",
+        "broadcast": "ff:ff:ff:ff:ff:ff",
+        "altnames": [
+          "enx0c54a5bd1507"
+        ],
+        "addr_info": [
+          {
+            "family": "inet",
+            "local": "10.163.80.169",
+            "prefixlen": 24,
+            "broadcast": "10.163.80.255",
+            "scope": "global",
+            "dynamic": true,
+            "noprefixroute": true,
+            "label": "enp0s25",
+            "valid_life_time": 381,
+            "preferred_life_time": 381
+          },
+          {
+            "family": "inet6",
+            "local": "fe80::88fd:ea7b:65b5:fc92",
+            "prefixlen": 64,
+            "scope": "link",
+            "noprefixroute": true,
+            "valid_life_time": 4294967295,
+            "preferred_life_time": 4294967295
+          }
+        ]
+      }
+    ],
+    "error": ""
+  },
+  "routes": {
+    "exit_code": 0,
+    "value": [
+      {
+        "dst": "default",
+        "gateway": "10.163.80.1",
+        "dev": "enp0s25",
+        "protocol": "dhcp",
+        "prefsrc": "10.163.80.169",
+        "metric": 100,
+        "flags": []
+      },
+      {
+        "dst": "10.163.80.0/24",
+        "dev": "enp0s25",
+        "protocol": "kernel",
+        "scope": "link",
+        "prefsrc": "10.163.80.169",
+        "metric": 100,
+        "flags": []
+      }
+    ],
+    "error": ""
+  },
+  "pci": {
+    "exit_code": 0,
+    "value": "00:00.0 Host bridge [0600]: Intel Corporation Xeon E3-1200 v2/3rd Gen Core processor DRAM Controller [8086:0150] (rev 09)\n00:01.0 PCI bridge [0604]: Intel Corporation Xeon E3-1200 v2/3rd Gen Core processor PCI Express Root Port [8086:0151] (rev 09)\n00:02.0 Display controller [0380]: Intel Corporation Xeon E3-1200 v2/3rd Gen Core processor Graphics Controller [8086:0152] (rev 09)\n00:14.0 USB controller [0c03]: Intel Corporation 7 Series/C210 Series Chipset Family USB xHCI Host Controller [8086:1e31] (rev 04)\n00:16.0 Communication controller [0780]: Intel Corporation 7 Series/C216 Chipset Family MEI Controller #1 [8086:1e3a] (rev 04)\n00:19.0 Ethernet controller [0200]: Intel Corporation 82579LM Gigabit Network Connection (Lewisville) [8086:1502] (rev 04)\n00:1a.0 USB controller [0c03]: Intel Corporation 7 Series/C216 Chipset Family USB Enhanced Host Controller #2 [8086:1e2d] (rev 04)\n00:1b.0 Audio device [0403]: Intel Corporation 7 Series/C216 Chipset Family High Definition Audio Controller [8086:1e20] (rev 04)\n00:1c.0 PCI bridge [0604]: Intel Corporation 82801 PCI Bridge [8086:244e] (rev c4)\n00:1c.4 PCI bridge [0604]: Intel Corporation 7 Series/C210 Series Chipset Family PCI Express Root Port 5 [8086:1e18] (rev c4)\n00:1d.0 USB controller [0c03]: Intel Corporation 7 Series/C216 Chipset Family USB Enhanced Host Controller #1 [8086:1e26] (rev 04)\n00:1e.0 PCI bridge [0604]: Intel Corporation 7 Series/C210 Series Chipset Family DMI to PCI Bridge [8086:1e25] (rev a4)\n00:1f.0 ISA bridge [0601]: Intel Corporation Q77 Express Chipset LPC Controller [8086:1e47] (rev 04)\n00:1f.2 SATA controller [0106]: Intel Corporation 7 Series/C210 Series Chipset Family 6-port SATA Controller [AHCI mode] [8086:1e02] (rev 04)\n00:1f.3 SMBus [0c05]: Intel Corporation 7 Series/C216 Chipset Family SMBus Controller [8086:1e22] (rev 04)\n00:1f.6 Signal processing controller [1180]: Intel Corporation 7 Series/C210 Series Chipset Family Thermal Management Controller [8086:1e24] (rev 04)\n02:00.0 PCI bridge [0604]: Integrated Technology Express, Inc. IT8892E PCIe to PCI Bridge [1283:8892] (rev 30)\n04:00.0 VGA compatible controller [0300]: NVIDIA Corporation GF108GL [Quadro 600] [10de:0df8] (rev a1)\n04:00.1 Audio device [0403]: NVIDIA Corporation GF108 High Definition Audio Controller [10de:0bea] (rev a1)",
+    "error": ""
+  },
+  "dns": {
+    "exit_code": 0,
+    "value": "Global:\nLink 2 (enp0s25): 192.168.163.10",
+    "error": ""
+  }
+}

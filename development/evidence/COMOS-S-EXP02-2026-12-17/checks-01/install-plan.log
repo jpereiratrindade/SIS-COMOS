@@ -1,0 +1,8 @@
+test_ambiguous_or_missing_identity_refused (__main__.Installation.test_ambiguous_or_missing_identity_refused) ... ok
+test_no_uefi_bad_inventory_and_small_disk_refused (__main__.Installation.test_no_uefi_bad_inventory_and_small_disk_refused) ... ok
+test_plan_preserves_other_disk_and_never_claims_installed (__main__.Installation.test_plan_preserves_other_disk_and_never_claims_installed) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

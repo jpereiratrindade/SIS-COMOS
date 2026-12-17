@@ -17,6 +17,9 @@ import server_runtime as runtime
 class Server(unittest.TestCase):
     def setUp(self):
         self.config=json.loads((ROOT/'board/comos-s-physical/rootfs-overlay/etc/comos/server.json').read_text())
+        self.resolver_writer = runtime.resolver_write
+        self.resolver = patch.object(runtime, 'resolver_write').start()
+        self.addCleanup(patch.stopall)
 
     def authorized(self):
         self.config['network'].update(enabled=True,interface='eth0',mac='02:00:00:00:00:01',management_cidrs=['192.0.2.0/24'])
@@ -50,6 +53,7 @@ class Server(unittest.TestCase):
         self.assertNotIn('tcp dport',runtime.firewall(config,closed=True))
         self.assertNotIn('established',runtime.firewall(config,closed=True))
         ssh=runtime.ssh_config(config)
+        self.assertIn('Subsystem sftp internal-sftp', ssh)
         for line in ('PermitRootLogin no','PasswordAuthentication no','AuthenticationMethods publickey','AllowUsers operator','AllowTcpForwarding no'):
             self.assertIn(line,ssh)
 
@@ -73,11 +77,33 @@ class Server(unittest.TestCase):
         self.assertEqual(len(command.call_args_list),1)
 
     def test_reconnect_lease_and_loss(self):
-        config=self.authorized();env=dict(interface='eth0',ip='192.0.2.10',subnet='255.255.255.0',router='192.0.2.1')
+        config=self.authorized();env=dict(interface='eth0',ip='192.0.2.10',subnet='255.255.255.0',router='192.0.2.1',dns='192.0.2.53 192.0.2.54')
         with patch.object(runtime,'recovery',return_value=False),patch.object(runtime,'network_device',return_value='eth0'),patch.object(runtime,'state_write') as status,patch.object(runtime,'command') as command:
             for event in ('bound','renew','deconfig'):runtime.lease(config,event,env)
         self.assertEqual(status.call_args.args[0]['state'],'NETWORK_LOST')
         self.assertEqual(len(command.call_args_list),7)
+        self.assertEqual(self.resolver.call_args_list[0].args[0], ['192.0.2.53', '192.0.2.54'])
+        self.assertEqual(self.resolver.call_args.args[0], [])
+        self.assertEqual(status.call_args.args[1], 'network.json')
+
+    def test_invalid_dns_never_changes_network_or_resolver(self):
+        for dns in ('192.0.2.53\noptions', '127.0.0.1', '224.0.0.1', '0.0.0.0', '255.255.255.255', '1.1.1.1 2.2.2.2 3.3.3.3 4.4.4.4'):
+            with self.subTest(dns=dns), patch.object(runtime,'recovery',return_value=False),patch.object(runtime,'network_device',return_value='eth0'),patch.object(runtime,'command') as command:
+                with self.assertRaises(ValueError):runtime.lease(self.authorized(),'bound',dict(interface='eth0',ip='192.0.2.10',subnet='24',dns=dns))
+                command.assert_not_called()
+                self.resolver.assert_not_called()
+
+    def test_resolver_atomic_on_volatile_filesystem(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runtime,'RESOLVER',Path(tmp)/'resolv.conf'), patch.object(runtime,'secure') as secure:
+            # Test the real writer; the surrounding suite patches privileged I/O.
+            writer = self.resolver_writer
+            writer(['192.0.2.53'])
+            path=Path(tmp)/'resolv.conf'
+            self.assertIn('nameserver 192.0.2.53\n',path.read_text())
+            self.assertEqual(path.stat().st_mode & 0o777,0o644)
+            writer([])
+            self.assertNotIn('nameserver',path.read_text())
+            secure.assert_called()
 
     def test_bad_lease_has_no_mutations(self):
         with patch.object(runtime,'recovery',return_value=False),patch.object(runtime,'network_device',return_value='eth0'),patch.object(runtime,'command') as command:
@@ -126,6 +152,20 @@ class Server(unittest.TestCase):
         self.config['services']=[service];runtime.validate(self.config)
         with patch.object(runtime,'recovery',return_value=False),patch.object(runtime,'storage_ready',return_value=True),patch.object(runtime,'secure'),patch.object(runtime.subprocess,'run',side_effect=subprocess.CalledProcessError(2,service['argv'])):
             with self.assertRaises(subprocess.CalledProcessError):runtime.run_service(self.config,'inventory')
+
+    def test_stale_daemon_pid_is_not_reported_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); pidfile=root/'sshd.pid'; proc=root/'proc'; proc.mkdir()
+            self.assertEqual(runtime.observe_daemon(pidfile,'/usr/sbin/sshd',proc)['state'],'not-recorded')
+            pidfile.write_text('1234\n')
+            self.assertEqual(runtime.observe_daemon(pidfile,'/usr/sbin/sshd',proc)['state'],'not-running')
+            pidfile.write_text('../../bad\n')
+            self.assertEqual(runtime.observe_daemon(pidfile,'/usr/sbin/sshd',proc)['state'],'invalid-pid-file')
+
+    def test_root_read_only_status_failure_never_changes_firewall_or_state(self):
+        with patch.object(runtime,'load',side_effect=ValueError('invalid policy')),patch.object(runtime.os,'geteuid',return_value=0),patch.object(runtime.sys,'argv',['comos-server','status']),patch.object(runtime,'command') as command,patch.object(runtime,'state_write') as state:
+            with self.assertRaises(SystemExit):runtime.cli()
+            command.assert_not_called();state.assert_not_called()
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

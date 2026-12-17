@@ -15,6 +15,7 @@ import uuid
 
 CONFIG = Path('/etc/comos/server.json')
 RUN = Path('/run/comos/server')
+RESOLVER = Path('/run/resolv.conf')
 
 
 def exact(value, keys):
@@ -109,10 +110,11 @@ def ssh_config(config):
             'KbdInteractiveAuthentication no\nAuthenticationMethods publickey\nPubkeyAuthentication yes\n'
             'PermitEmptyPasswords no\nUsePAM no\nStrictModes yes\n'
             'AllowAgentForwarding no\nAllowTcpForwarding no\nX11Forwarding no\nPermitTunnel no\n'
+            'Subsystem sftp internal-sftp\n'
             'MaxAuthTries 3\nLoginGraceTime 30\nLogLevel VERBOSE\n')
 
 
-def state_write(value):
+def state_write(value, filename='status.json'):
     RUN.mkdir(mode=0o755, parents=True, exist_ok=True)
     info = RUN.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o755:
@@ -123,9 +125,28 @@ def state_write(value):
             json.dump(value, stream, sort_keys=True); stream.write('\n')
             stream.flush(); os.fsync(stream.fileno())
         os.chmod(name, 0o644)
-        os.replace(name, RUN/'status.json')
+        os.replace(name, RUN/filename)
     finally:
         if os.path.exists(name): os.unlink(name)
+
+
+def observe_daemon(pidfile, executable, proc=Path('/proc')):
+    """Read-only process observation; never substitutes for connection tests."""
+    try:
+        if not pidfile.is_file(): return {'state': 'not-recorded'}
+        text = pidfile.read_text().strip()
+        if len(text) > 10 or not text.isdigit() or int(text) <= 0:
+            return {'state': 'invalid-pid-file'}
+        pid = int(text); folder = proc/str(pid)
+        if not folder.is_dir(): return {'state': 'not-running', 'pid': pid}
+        try:
+            actual = (folder/'exe').readlink()
+            matches = actual == Path(executable).resolve()
+            return {'state': 'running' if matches else 'executable-mismatch', 'pid': pid}
+        except PermissionError:
+            return {'state': 'present-unverified', 'pid': pid}
+    except OSError:
+        return {'state': 'unobservable'}
 
 
 def storage_ready():
@@ -176,8 +197,51 @@ def prepare_data(data=Path('/data')):
             finally: os.close(descriptor)
 
 
+def development_policy(profile, dev_config, cmdline):
+    data_part, _ = storage_policy(profile, cmdline)
+    values = {}
+    for line in dev_config.splitlines():
+        if not line or line.startswith('#'): continue
+        key, value = line.split('=', 1)
+        if key in values: raise ValueError('Duplicate development policy field')
+        values[key] = value
+    exact(values, ['COMOS_DEV_MODE', 'COMOS_DEV_DEVICE', 'COMOS_DEV_PARTUUID',
+                   'COMOS_DEV_FS_UUID', 'COMOS_DEV_UID', 'COMOS_DEV_GID'])
+    if (values['COMOS_DEV_MODE'] != 'partuuid-explicit' or values['COMOS_DEV_DEVICE']
+            or values['COMOS_DEV_UID'] != '1001' or values['COMOS_DEV_GID'] != '1001'):
+        raise ValueError('Explicit server operator development authority required')
+    part = str(uuid.UUID(values['COMOS_DEV_PARTUUID']))
+    fsuuid = str(uuid.UUID(values['COMOS_DEV_FS_UUID']))
+    if part in (data_part, '8a0c940c-06d2-46eb-9fa1-0fc905c04e01'):
+        raise ValueError('Development aliases protected data or root')
+    for key, expected in [('comos.dev_partuuid', part), ('comos.dev_fsuuid', fsuuid)]:
+        occurrences = [word.split('=', 1)[1] for word in cmdline.split() if word.startswith(key+'=')]
+        if len(occurrences) > 1 or (occurrences and occurrences[0] != expected):
+            raise ValueError('Kernel parameter cannot override sealed development authority')
+    return part, fsuuid
+
+
 def recovery():
     return 'comos.mode=recovery' in Path('/proc/cmdline').read_text().split()
+
+
+def resolver_write(servers):
+    # /etc/resolv.conf in the candidate points here, outside the protected root.
+    # DHCP strings have already been parsed as addresses; never accept directives.
+    secure(RESOLVER.parent, directory=True)
+    if RESOLVER.exists() or RESOLVER.is_symlink():
+        secure(RESOLVER)
+    fd, name = tempfile.mkstemp(dir=RESOLVER.parent, prefix='.comos-resolv-')
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            stream.write('# Managed by COMOS-S DHCP; volatile lease state.\n')
+            for server in servers:
+                stream.write('nameserver '+server+'\n')
+            stream.flush(); os.fsync(stream.fileno())
+        os.chmod(name, 0o644)
+        os.replace(name, RESOLVER)
+    finally:
+        if os.path.exists(name): os.unlink(name)
 
 
 def network_device(config):
@@ -207,6 +271,8 @@ def start(config):
         runtime_config = RUN/'sshd_config'; runtime_config.write_text(ssh_config(config)); runtime_config.chmod(0o600)
         Path('/run/sshd').mkdir(mode=0o755, exist_ok=True)
         command(['/usr/sbin/sshd', '-t', '-f', str(runtime_config)])
+    resolver_write([])
+    state_write({'state': 'NO_LEASE', 'dns': []}, 'network.json')
     command(['/usr/sbin/nft', '-f', '-'], input=firewall(config), text=True)
     command(['/sbin/ip', 'link', 'set', 'dev', name, 'up'])
     command(['/sbin/udhcpc', '-b', '-i', name, '-p', str(RUN/'dhcp.pid'), '-s', '/usr/lib/comos/dhcp-event'])
@@ -225,6 +291,8 @@ def stop(config):
         name = network_device(config)
         command(['/sbin/ip', '-4', 'addr', 'flush', 'dev', name])
         command(['/sbin/ip', 'link', 'set', 'dev', name, 'down'])
+        resolver_write([])
+        state_write({'state': 'STOPPED', 'dns': []}, 'network.json')
     state_write({'state': 'STOPPED', 'network': 'disabled', 'ssh': 'disabled'})
 
 
@@ -233,7 +301,7 @@ def lease(config, event, environ):
     name = network_device(config)
     if environ.get('interface') != name: raise ValueError('Lease for unauthorized interface')
     if event not in ('deconfig', 'bound', 'renew'): raise ValueError('Unknown DHCP event')
-    address = None; routes = []
+    address = None; routes = []; servers = []
     if event != 'deconfig':
         address = ipaddress.IPv4Interface(environ['ip']+'/'+environ['subnet'])
         if address.ip.is_multicast or address.ip.is_unspecified or address.ip.is_loopback:
@@ -243,13 +311,21 @@ def lease(config, event, environ):
             if ip not in address.network or ip == address.ip: raise ValueError('Invalid DHCP gateway')
             routes.append(str(ip))
         if len(routes) > 1: raise ValueError('Ambiguous DHCP gateways')
-    # Validate the entire lease before modifying state. DNS is intentionally ignored.
+        for candidate in environ.get('dns', '').split():
+            server = ipaddress.IPv4Address(candidate)
+            if server.is_unspecified or server.is_loopback or server.is_multicast or str(server) == '255.255.255.255':
+                raise ValueError('Invalid DHCP DNS server')
+            if str(server) not in servers: servers.append(str(server))
+        if len(servers) > 3: raise ValueError('Too many DHCP DNS servers')
+    # Validate the entire lease before modifying addresses, routes or resolver.
     command(['/sbin/ip', '-4', 'addr', 'flush', 'dev', name])
     if address:
         command(['/sbin/ip', 'addr', 'add', str(address), 'dev', name])
         if routes: command(['/sbin/ip', 'route', 'replace', 'default', 'via', routes[0], 'dev', name])
+    resolver_write(servers)
     state_write({'state': 'NETWORK_READY' if address else 'NETWORK_LOST', 'network': event,
-                 'ssh': 'policy-controlled', 'acceptance': 'lease applied; remote reachability unverified'})
+                 'address': str(address) if address else None, 'gateways': routes, 'dns': servers,
+                 'acceptance': 'lease applied; DNS/HTTPS/remote reachability unverified'}, 'network.json')
 
 
 def run_service(config, name):
@@ -266,22 +342,32 @@ def run_service(config, name):
                             preexec_fn=restrict, timeout=service['timeout_seconds'], check=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     # Current qualified command has bounded output; do not retain untrusted service text in root logs.
-    state_write({'state': 'SERVICE_COMPLETED', 'service': name, 'exit_code': result.returncode})
+    state_write({'state': 'SERVICE_COMPLETED', 'service': name, 'exit_code': result.returncode}, 'service.json')
 
 
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['validate', 'status', 'storage-check', 'prepare-data', 'start', 'stop', 'service', 'dhcp-bound', 'dhcp-renew', 'dhcp-deconfig'])
+    parser.add_argument('action', choices=['validate', 'status', 'storage-check', 'development-check', 'prepare-data', 'start', 'stop', 'service', 'dhcp-bound', 'dhcp-renew', 'dhcp-deconfig'])
     parser.add_argument('name', nargs='?'); args = parser.parse_args()
     try:
         config = load()
         if args.action == 'validate': print('Policy valid; no authority activated'); return
         if args.action == 'status':
-            print((RUN/'status.json').read_text() if (RUN/'status.json').is_file() else '{"state":"NOT_STARTED"}'); return
+            status = json.loads((RUN/'status.json').read_text()) if (RUN/'status.json').is_file() else {'state': 'NOT_STARTED'}
+            status['lease'] = json.loads((RUN/'network.json').read_text()) if (RUN/'network.json').is_file() else {'state': 'NO_LEASE'}
+            status['last_service'] = json.loads((RUN/'service.json').read_text()) if (RUN/'service.json').is_file() else None
+            status['processes'] = {name: observe_daemon(RUN/pidfile, executable)
+                                   for name, pidfile, executable in [('ssh', 'sshd.pid', '/usr/sbin/sshd'),
+                                                                    ('dhcp', 'dhcp.pid', '/sbin/udhcpc')]}
+            print(json.dumps(status, sort_keys=True)); return
         if os.geteuid() != 0: raise ValueError('Operational changes require explicit local root authority')
         if args.action == 'storage-check':
             secure('/etc/comos/profile.conf')
             storage_policy(Path('/etc/comos/profile.conf').read_text(), Path('/proc/cmdline').read_text())
+        elif args.action == 'development-check':
+            secure('/etc/comos/profile.conf'); secure('/etc/comos/devarea.conf')
+            development_policy(Path('/etc/comos/profile.conf').read_text(),
+                               Path('/etc/comos/devarea.conf').read_text(), Path('/proc/cmdline').read_text())
         elif args.action == 'prepare-data': prepare_data()
         elif args.action == 'start': start(config)
         elif args.action == 'stop': stop(config)
@@ -289,8 +375,8 @@ def cli():
         else: lease(config, args.action.removeprefix('dhcp-'), os.environ)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         if os.geteuid() == 0 and args.action == 'service':
-            state_write({'state': 'SERVICE_FAILED', 'service': args.name, 'cause': type(exc).__name__})
-        elif os.geteuid() == 0:
+            state_write({'state': 'SERVICE_FAILED', 'service': args.name, 'cause': type(exc).__name__}, 'service.json')
+        elif os.geteuid() == 0 and args.action not in ('validate', 'status'):
             # Report the error while attempting to close management admission.
             try:
                 command(['/usr/sbin/nft', '-f', '-'], input=firewall({}, closed=True), text=True)

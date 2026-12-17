@@ -29,5 +29,11 @@ install -m 0755 "$ROOT/board/comos-s-physical/storage-init.sh" "$TARGET/etc/init
 # Buildroot's skeleton may point /var/log at /tmp; give logs their own mount.
 if [ -L "$TARGET/var/log" ]; then rm "$TARGET/var/log"; fi
 mkdir -p "$TARGET/home/operator" "$TARGET/run/sshd" "$TARGET/var/log"
+# DHCP owns a volatile resolver file; the system root remains read-only.
+if [ -e "$TARGET/etc/resolv.conf" ] || [ -L "$TARGET/etc/resolv.conf" ]; then
+    [ -L "$TARGET/etc/resolv.conf" ] && [ "$(readlink "$TARGET/etc/resolv.conf")" = ../run/resolv.conf ]
+else
+    ln -s ../run/resolv.conf "$TARGET/etc/resolv.conf"
+fi
 for binary in comos-core comos-pkg comos-cdk python3 openssl; do test -x "$TARGET/usr/bin/$binary"; done
 PYTHONPATH="$ROOT/foundation/python" python3 -B "$ROOT/tests/comos/server-policy-check.py" "$BR2_CONFIG" "$TARGET"

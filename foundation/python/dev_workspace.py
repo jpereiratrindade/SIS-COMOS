@@ -20,7 +20,7 @@ SESSION_SCHEMA = 'comos.dev.session.v1'
 JOB_PLAN_SCHEMA = 'comos.job.plan.v1'
 EXEC_REQUEST_SCHEMA = 'comos.exec.request.v1'
 VALID_PROJECT_NAME = re.compile(r'^[A-Za-z0-9._-]{1,64}$')
-DEV_TOOLS = ('cc', 'gcc', 'g++', 'rustc', 'cargo', 'python3', 'git', 'make', 'cmake', 'ninja', 'gdb', 'strace')
+DEV_TOOLS = ('cc', 'gcc', 'c++', 'g++', 'rustc', 'cargo', 'python3', 'git', 'make', 'cmake', 'ninja', 'gdb', 'strace')
 
 
 def default_dev_root() -> Path:
@@ -294,6 +294,7 @@ def probe_toolchains(dev_root: Path) -> dict:
             continue
         ver_flag = '-V' if tool == 'strace' else '--version'
         version = None
+        usable = False
         try:
             proc = subprocess.run(
                 [resolved, ver_flag],
@@ -305,9 +306,10 @@ def probe_toolchains(dev_root: Path) -> dict:
             combined = (proc.stdout or proc.stderr or '').splitlines()
             if combined:
                 version = combined[0].strip()[:120]
+            usable = proc.returncode == 0 and version is not None
         except (OSError, subprocess.SubprocessError):
             version = None
-        result[tool] = {'status': 'available', 'path': resolved, 'version': version}
+        result[tool] = {'status': 'available' if usable else 'unusable', 'path': resolved, 'version': version}
     return result
 
 

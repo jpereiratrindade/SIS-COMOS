@@ -1,0 +1,20 @@
+{
+  "schema": "comos.exp02.resolved.validation.v1",
+  "state": "host-checks-passed-after-dependency-resolution",
+  "target": "10.163.80.169",
+  "initial_summary": "checks-01/summary.json",
+  "resolution": {
+    "suite": "system-generations",
+    "cause": "OpenSSL executable absent on Fedora host",
+    "rerun_log": "system-generations-rerun.log",
+    "rerun_tests": 7,
+    "rerun_passed": 7,
+    "provider": "COMOS OpenSSL 3.6.5 with COMOS loader and libraries; private host helper"
+  },
+  "tests": 112,
+  "passed": 111,
+  "skipped": 1,
+  "shell_checks_passed": 2,
+  "installed_comos_acceptance": false,
+  "full_image_built": false
+}

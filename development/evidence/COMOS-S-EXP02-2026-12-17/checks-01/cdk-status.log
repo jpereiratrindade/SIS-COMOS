@@ -1,0 +1,8 @@
+test_broken_tool_is_not_available (__main__.Status.test_broken_tool_is_not_available) ... ok
+test_c_alone_cannot_qualify_cpp (__main__.Status.test_c_alone_cannot_qualify_cpp) ... ok
+test_status_never_creates_workspace_or_claims_self_hosting (__main__.Status.test_status_never_creates_workspace_or_claims_self_hosting) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.351s
+
+OK

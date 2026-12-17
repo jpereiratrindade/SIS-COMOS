@@ -23,7 +23,7 @@ def main():
         parser.error('Preserve existing evidence; choose a new empty directory')
     destination.mkdir(parents=True,exist_ok=True)
     tests=[('foundation',['bash','scripts/test-comos-foundation.sh'])]
-    for name in ('build-state','parts-build','contract-engine','legacy-contract','server-runtime','system-generations','server-provision','server-profile','elf-closure','part-image','native'):
+    for name in ('build-state','parts-build','contract-engine','legacy-contract','server-runtime','system-generations','server-provision','server-profile','elf-closure','part-image','native','install-plan','cdk-status'):
         tests.append((name,['python3','-B','tests/comos/'+name+'-test.py']))
     tests.append(('native-userns',['unshare','-Urmpf','--mount-proc','python3','-B','tests/comos/native-test.py']))
     tests.append(('incremental-v1',['python3','-B','build-system/tests/test_incremental.py']))
