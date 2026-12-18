@@ -1,0 +1,3 @@
+/dev/root / ext4 ro,relatime,norecovery 0 0
+touch: /root/caveman-ro-test: Read-only file system
+

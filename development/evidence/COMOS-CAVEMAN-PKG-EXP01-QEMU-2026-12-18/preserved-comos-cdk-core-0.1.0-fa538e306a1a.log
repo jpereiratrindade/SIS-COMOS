@@ -1,0 +1,37 @@
+{
+  "verified": true,
+  "store_id": "comos-cdk-core-0.1.0-fa538e306a1a",
+  "manifest": {
+    "schema": "comos.pkg.manifest.v1",
+    "name": "comos-cdk-core",
+    "version": "0.1.0",
+    "arch": "noarch",
+    "abi": "comos-abi-1",
+    "role": "shared",
+    "category": "cdk",
+    "license": "GPL-3.0-only",
+    "signer": "comos-official-exp01",
+    "exports": [
+      "bin/comos-cdk-ext",
+      "share/comos-cdk-core/README"
+    ],
+    "dependencies": [],
+    "files": [
+      {
+        "path": "bin/comos-cdk-ext",
+        "size": 369,
+        "sha256": "73e575669f2255291014413fed499263087f16cf198ce4193d3b646da0055529",
+        "executable": true
+      },
+      {
+        "path": "share/comos-cdk-core/README",
+        "size": 39,
+        "sha256": "795323af4f77d82c3d3903dba20be53bb4fdf257207db1b649fdee593941cfff",
+        "executable": false
+      }
+    ],
+    "payload_sha256": "fa538e306a1a40b279988aa151352ddb5fd196944966e4d04618dfd991db52bd",
+    "payload_bytes": 457
+  }
+}
+

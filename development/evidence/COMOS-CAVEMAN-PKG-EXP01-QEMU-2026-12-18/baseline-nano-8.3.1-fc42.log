@@ -1,0 +1,9 @@
+{
+  "store_id": "nano-8.3.1-fc42-5a3b97501142",
+  "name": "nano",
+  "version": "8.3.1-fc42",
+  "manifest_sha256": "8634d8431da8faa985f4c4364011119b4da2e65bca81d9607b831e68d558562c",
+  "activated": true,
+  "generation": 2
+}
+

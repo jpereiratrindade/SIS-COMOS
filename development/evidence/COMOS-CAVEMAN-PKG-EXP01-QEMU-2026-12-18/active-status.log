@@ -1,0 +1,15 @@
+{
+  "schema": "comos.pkg.status.v1",
+  "pkg_root": "/opt/comos-dev/packages/user-store",
+  "abi": "comos-abi-1",
+  "arch": "x86_64",
+  "role": "server",
+  "current_generation": 3,
+  "active_packages": [
+    "comos-cdk-core-0.1.0-fa538e306a1a",
+    "nano-8.3.1-fc42-5a3b97501142",
+    "sis-caveman-0.1.0-comos.1-1e120f1812aa"
+  ],
+  "installed_count": 3
+}
+

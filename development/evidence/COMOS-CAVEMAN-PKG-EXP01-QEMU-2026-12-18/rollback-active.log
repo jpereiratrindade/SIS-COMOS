@@ -1,0 +1,19 @@
+{
+  "rolled_back_from": 4,
+  "restored_from_generation": 3,
+  "generation": 5,
+  "packages": [
+    "comos-cdk-core-0.1.0-fa538e306a1a",
+    "nano-8.3.1-fc42-5a3b97501142",
+    "sis-caveman-0.1.0-comos.1-1e120f1812aa"
+  ]
+}
+{
+  "python": "3.14.8",
+  "ollama": null,
+  "llama-cli": null,
+  "wl-paste": null,
+  "wl-copy": null,
+  "source": "/opt/comos-dev/packages/user-store/store/sis-caveman-0.1.0-comos.1-1e120f1812aa/root/share/sis-caveman/source.json"
+}
+

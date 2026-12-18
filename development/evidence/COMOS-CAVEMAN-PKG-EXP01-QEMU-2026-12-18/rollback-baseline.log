@@ -1,0 +1,10 @@
+{
+  "rolled_back_from": 5,
+  "restored_from_generation": 2,
+  "generation": 6,
+  "packages": [
+    "comos-cdk-core-0.1.0-fa538e306a1a",
+    "nano-8.3.1-fc42-5a3b97501142"
+  ]
+}
+

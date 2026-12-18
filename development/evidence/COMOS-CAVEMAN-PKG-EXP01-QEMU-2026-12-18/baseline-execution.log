@@ -1,0 +1,18 @@
+{
+  "extension": "comos-cdk-core",
+  "version": "0.1.0",
+  "pkg_root": "/opt/comos-pkg",
+  "tools": {
+    "cc": "/usr/bin/cc",
+    "gcc": "/usr/bin/gcc",
+    "g++": "/usr/bin/g++",
+    "python3": "/usr/bin/python3",
+    "git": "/usr/bin/git",
+    "make": "/usr/bin/make",
+    "cmake": "/usr/bin/cmake"
+  }
+}
+ GNU nano, version 8.3
+ (C) 2024 the Free Software Foundation and various contributors
+ Compiled options: --enable-utf8
+

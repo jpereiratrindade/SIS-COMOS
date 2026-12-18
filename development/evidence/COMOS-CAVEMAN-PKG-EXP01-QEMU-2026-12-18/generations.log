@@ -1,0 +1,58 @@
+[
+  {
+    "generation": 1,
+    "active": false,
+    "created_unix": 1797622133,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a"
+    ]
+  },
+  {
+    "generation": 2,
+    "active": false,
+    "created_unix": 1797622133,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a",
+      "nano-8.3.1-fc42-5a3b97501142"
+    ]
+  },
+  {
+    "generation": 3,
+    "active": false,
+    "created_unix": 1797622135,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a",
+      "nano-8.3.1-fc42-5a3b97501142",
+      "sis-caveman-0.1.0-comos.1-1e120f1812aa"
+    ]
+  },
+  {
+    "generation": 4,
+    "active": false,
+    "created_unix": 1797622137,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a",
+      "nano-8.3.1-fc42-5a3b97501142"
+    ]
+  },
+  {
+    "generation": 5,
+    "active": false,
+    "created_unix": 1797622137,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a",
+      "nano-8.3.1-fc42-5a3b97501142",
+      "sis-caveman-0.1.0-comos.1-1e120f1812aa"
+    ]
+  },
+  {
+    "generation": 6,
+    "active": true,
+    "created_unix": 1797622138,
+    "packages": [
+      "comos-cdk-core-0.1.0-fa538e306a1a",
+      "nano-8.3.1-fc42-5a3b97501142"
+    ]
+  }
+]
+

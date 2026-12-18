@@ -1,0 +1,9 @@
+{
+  "python": "3.14.8",
+  "ollama": null,
+  "llama-cli": null,
+  "wl-paste": null,
+  "wl-copy": null,
+  "source": "/opt/comos-dev/packages/user-store/store/sis-caveman-0.1.0-comos.1-1e120f1812aa/root/share/sis-caveman/source.json"
+}
+
