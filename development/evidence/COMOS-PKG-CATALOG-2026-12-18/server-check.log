@@ -1,0 +1,22 @@
+/dev/root / ext4 ro,relatime,norecovery 0 0
+comos-pkg-repo is running (pid 683)
+{
+  "schema": "comos.pkg.repo.list.v1",
+  "repo_url": "http://127.0.0.1:8080",
+  "created_unix": 1797611789,
+  "packages": [
+    {
+      "name": "sis-caveman",
+      "version": "0.1.0-comos.1",
+      "arch": "noarch",
+      "abi": "comos-abi-1",
+      "role": "shared",
+      "category": "app",
+      "signer": "comos-official-exp01",
+      "file": "sis-caveman-0.1.0-comos.1.comos-pkg.tar",
+      "archive_sha256": "d24c7eb1326380bf03f226be65c5c8c2fa4d765e0a3dbe237ff548f053a2ca0b",
+      "payload_bytes": 16967,
+      "compatible": true
+    }
+  ]
+}

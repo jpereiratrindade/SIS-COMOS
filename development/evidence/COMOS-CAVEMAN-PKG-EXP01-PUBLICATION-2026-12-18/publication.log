@@ -1,0 +1,9 @@
+{
+  "state": "PUBLISHED",
+  "archive_sha256": "d24c7eb1326380bf03f226be65c5c8c2fa4d765e0a3dbe237ff548f053a2ca0b",
+  "index_before_sha256": "e439ba9d29e9b32e559752030f89de58edf73ae9698edfa0cb904b43b6a450d1",
+  "index_after_sha256": "37537c489314a308d046c58a0c2e5a60de2e2ca4f07ec360e68c0ebe6895902d",
+  "transaction": "/data/pkg-repo-staging/validated/caveman-first-5e3t_mvf",
+  "store_modified": false,
+  "root_modified": false
+}

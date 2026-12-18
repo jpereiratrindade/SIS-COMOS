@@ -1,0 +1,14 @@
+{
+  "state": "PASS",
+  "publication": "PUBLISHED",
+  "package": "sis-caveman",
+  "version": "0.1.0-comos.1",
+  "archive_sha256": "d24c7eb1326380bf03f226be65c5c8c2fa4d765e0a3dbe237ff548f053a2ca0b",
+  "official_signature_verified_on_server": true,
+  "lan_fetch_signature_verified": true,
+  "store_unchanged": true,
+  "root_read_only": true,
+  "installed": false,
+  "activated": false,
+  "private_key_transferred": false
+}

@@ -1,0 +1,59 @@
+{
+  "fetched": true,
+  "repo_url": "http://10.163.80.169:8080",
+  "package": "/tmp/comos-published-fetch-j8z9vscr/sis-caveman-0.1.0-comos.1.comos-pkg.tar",
+  "name": "sis-caveman",
+  "version": "0.1.0-comos.1",
+  "archive_sha256": "d24c7eb1326380bf03f226be65c5c8c2fa4d765e0a3dbe237ff548f053a2ca0b",
+  "manifest": {
+    "schema": "comos.pkg.manifest.v1",
+    "name": "sis-caveman",
+    "version": "0.1.0-comos.1",
+    "arch": "noarch",
+    "abi": "comos-abi-1",
+    "role": "shared",
+    "category": "app",
+    "license": "GPL-3.0-only",
+    "signer": "comos-official-exp01",
+    "dependencies": [],
+    "exports": [
+      "bin/sis-caveman",
+      "share/sis-caveman/LICENSE",
+      "share/sis-caveman/source.json"
+    ],
+    "files": [
+      {
+        "path": "bin/sis-caveman",
+        "size": 651,
+        "sha256": "b56c8627bd1ff69efdeb7a1411d4975a19bac1bf3ec4d25f923d5c6a65855cd8",
+        "executable": true
+      },
+      {
+        "path": "lib/sis-caveman/caveman.py",
+        "size": 5627,
+        "sha256": "16ffac4bafa17f93109d270feccaaa2626596999d001b6391970de38c409363d",
+        "executable": false
+      },
+      {
+        "path": "lib/sis-caveman/technical.py",
+        "size": 4591,
+        "sha256": "538ab118037b8b91627239ff479fb2ae0c4f8a0c39b4f66e668de999f1b36949",
+        "executable": false
+      },
+      {
+        "path": "share/sis-caveman/LICENSE",
+        "size": 35149,
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "executable": false
+      },
+      {
+        "path": "share/sis-caveman/source.json",
+        "size": 788,
+        "sha256": "2b1ad5fc89ddaf0ebecb6104c40a7f0d8f0bb61d41cdda94f7c4d0be1e2bfa59",
+        "executable": false
+      }
+    ],
+    "payload_sha256": "1e120f1812aa4e3512feccb3032ba7d5172ef75543283f9d4526643019828b07",
+    "payload_bytes": 16967
+  }
+}

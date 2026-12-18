@@ -125,6 +125,29 @@ class RepoServerAndClientTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn(b'BEGIN PUBLIC KEY', body)
 
+    def test_human_catalog_preserves_json_and_escapes_metadata(self):
+        code, headers, body = _http_get(f'{self.base_url}/')
+        self.assertEqual(code, 200)
+        self.assertIn('text/html', headers['Content-Type'])
+        self.assertIn("default-src 'none'", headers['Content-Security-Policy'])
+        self.assertIn(b'comos-cdk-core', body)
+        self.assertIn(b'comos-pkg install-remote', body)
+        _, head, empty = _http_get(f'{self.base_url}/', method='HEAD')
+        self.assertEqual(empty, b'')
+        self.assertEqual(head['Content-Length'], headers['Content-Length'])
+        code, _, alias = _http_get(f'{self.base_url}/index.html')
+        self.assertEqual((code, alias), (200, body))
+        _, _, raw = _http_get(f'{self.base_url}/index.json')
+        self.assertEqual(json.loads(raw), self.index)
+        hostile = json.loads(json.dumps(self.index))
+        hostile['packages'][0]['manifest']['name'] = '<script>alert(1)</script>'
+        hostile['packages'][0]['file'] = 'javascript:alert(1)'
+        rendered = pkg_repo.render_catalog(hostile)
+        self.assertNotIn(b'<script>', rendered)
+        self.assertIn(b'&lt;script&gt;', rendered)
+        self.assertNotIn(b'href="/javascript:', rendered)
+        self.assertIn(b'Nenhum pacote', pkg_repo.render_catalog(dict(schema='comos.pkg.index.v1', packages=[])))
+
     def test_security_rejects_methods_traversal_symlinks_and_keys(self):
         for method in ('POST', 'PUT', 'DELETE', 'PATCH'):
             code, headers, _ = _http_get(f'{self.base_url}/index.json', method=method)
@@ -132,7 +155,6 @@ class RepoServerAndClientTests(unittest.TestCase):
             self.assertIn('GET', headers.get('Allow', ''))
 
         for bad_path in (
-            '/',
             '/trust/',
             '/../etc/passwd',
             '/%2e%2e/etc/passwd',

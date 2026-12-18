@@ -1,6 +1,7 @@
 # COMOS-PKG — acesso e operação do repositório
 
-Servidor: `10.163.80.169`. Catálogo: `http://10.163.80.169:8080/index.json`.
+Servidor: `10.163.80.169`. Catálogo visual: `http://10.163.80.169:8080/`.
+Índice para CLI: `http://10.163.80.169:8080/index.json`.
 O repositório atende GET/HEAD; publicação exige administração local. Pacotes
 têm assinatura Ed25519 e hashes; o índice HTTP não é uma autoridade de confiança.
 
@@ -14,7 +15,7 @@ comos-pkg status
 comos-pkg generations
 ```
 
-O catálogo oficial está vazio até o primeiro pacote aprovado. Os dois pacotes
+Em 2026-12-18, o catálogo oficial recebeu `sis-caveman 0.1.0-comos.1`. Os dois pacotes
 do ensaio anterior ficam em `/data/pkg-repo-experimental/exp01`, fora do HTTP.
 Veja a [estrutura do repositório](COMOS-PKG-REPOSITORY.md).
 
@@ -105,3 +106,29 @@ Esse procedimento é limitado à integração atual. Não é atualização A/B n
 aceitação de recuperação após corte de energia. Backups privados e artefatos
 assinados continuam em diretórios ignorados pelo Git; a evidência publicada
 registra hashes, resultados e limites, sem divulgar snapshots ou chaves privadas.
+
+## Catálogo visual experimental — 2026-12-18
+
+A rota `/` (também `/index.html`) apresenta versões, arquitetura, licença,
+compatibilidade, comando de instalação no próprio servidor e detalhes de
+integridade. O HTML é gerado a partir do índice atual, com metadados escapados,
+sem JavaScript, fontes remotas ou instalação automática. `/index.json`, downloads,
+chaves públicas e saúde mantêm os contratos anteriores. O cliente continua sendo
+responsável por verificar assinatura e confiança; a página não comprova assinatura.
+
+No 169, ativação experimental usa bind mount do módulo administrativo
+`/data/pkg-repo-admin/catalog-runtime-20261218/pkg_repo.py` sobre
+`/usr/lib/comos/pkg_repo.py`, seguido de restart somente do serviço HTTP.
+A raiz persistente permanece somente leitura. **Reboot desfaz essa ativação**;
+a integração persistente exige incorporar o módulo à imagem por atualização
+validada. Fonte já integrada ao empacotamento existente, sem dependência nova.
+
+Retorno imediato à versão instalada, como administração:
+
+```sh
+sudo umount /usr/lib/comos/pkg_repo.py
+sudo /etc/init.d/S60comos-pkg-repo restart
+```
+
+Backup e hashes estão em `/data/pkg-repo-admin/catalog-runtime-20261218/` e nas
+[evidências](../../../development/evidence/COMOS-PKG-CATALOG-2026-12-18/README.md).

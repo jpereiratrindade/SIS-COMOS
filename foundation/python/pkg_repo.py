@@ -3,6 +3,8 @@
 import argparse
 import errno
 import http.server
+import html
+import shlex
 import json
 import os
 import pwd
@@ -91,6 +93,59 @@ def _read_index_summary(repo_root: Path) -> tuple[bool, int]:
         return True, 0
     finally:
         os.close(fd)
+
+
+def render_catalog(index: dict) -> bytes:
+    """Render untrusted catalog metadata as escaped text, never active markup."""
+    esc = lambda value: html.escape(str(value), quote=True)
+    packages = index.get('packages')
+    if index.get('schema') != 'comos.pkg.index.v1' or not isinstance(packages, list):
+        raise ValueError('invalid repository index')
+    cards = []
+    for entry in packages:
+        manifest = entry['manifest']
+        name, version = manifest['name'], manifest['version']
+        command = ('comos-pkg install-remote http://127.0.0.1:8080 '
+                   + shlex.quote(name) + ' --version ' + shlex.quote(version) + ' --activate')
+        role = {'shared': 'COMOS-S / COMOS-W', 'server': 'COMOS-S', 'workstation': 'COMOS-W'}.get(manifest['role'], manifest['role'])
+        rows = ''.join('<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>' for label, value in (
+            ('Compatibilidade', role), ('Arquitetura', manifest['arch']),
+            ('Licença', manifest['license']), ('ABI', manifest['abi'])))
+        file = entry['file']
+        download = ('<a class="download" href="/'+esc(file)+'">Baixar pacote</a>'
+                    if RE_ARCHIVE_PATH.fullmatch('/'+file) else '')
+        cards.append('<article><div class="eyebrow">'+esc(manifest['category'])+'</div>'
+            '<h2>'+esc(name)+'</h2><p class="version">'+esc(version)+'</p><dl>'+rows+'</dl>'
+            '<h3>Instalar no próprio servidor</h3><pre tabindex="0"><code>'+esc(command)+'</code></pre>'
+            '<p class="hint">Execute no terminal do COMOS-S. Selecione e copie o comando.</p>'
+            '<details><summary>Integridade e proveniência</summary><dl>'
+            '<div><dt>Assinante declarado</dt><dd>'+esc(manifest['signer'])+'</dd></div>'
+            '<div><dt>SHA-256 do arquivo</dt><dd class="hash">'+esc(entry['archive_sha256'])+'</dd></div>'
+            '<div><dt>Arquivo</dt><dd class="hash">'+esc(file)+'</dd></div></dl></details>'+download+'</article>')
+    page = '''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>COMOS-PKG · Catálogo</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111a;--panel:#141e2b;--line:#2d3d50;--muted:#aebfd1;--accent:#83e7b4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf4fb;font:1rem/1.6 system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:4px}a:hover{color:white}a:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+header,main,footer{max-width:1140px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;gap:24px;align-items:center;border-bottom:1px solid var(--line)}
+.brand{font-weight:750;letter-spacing:.08em}nav{display:flex;gap:24px}h1{font-size:clamp(2.3rem,6vw,4rem);line-height:1.1;letter-spacing:-.04em;margin:16px 0 24px;max-width:760px}
+.intro{padding:32px 0}.eyebrow{color:var(--accent);font-size:.875rem;text-transform:uppercase;letter-spacing:.12em;font-weight:650}.intro p{max-width:670px;color:var(--muted)}
+.count{border-top:1px solid var(--line);padding:18px 0;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:24px}
+article{padding:30px;background:var(--panel);border:1px solid var(--line);border-radius:16px}h2{font-size:1.8rem;margin:8px 0 0;overflow-wrap:anywhere}.version{color:var(--muted);margin:0 0 24px;font-family:monospace}
+dl{margin:20px 0}dl>div{display:grid;grid-template-columns:150px 1fr;gap:12px;margin:10px 0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}h3{font-size:1rem;margin:28px 0 12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090f18;padding:18px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;user-select:all}.hint{color:var(--muted);font-size:.875rem}summary{cursor:pointer;color:var(--accent);padding:12px 0}.hash{font-family:monospace;font-size:.875rem}.download{display:inline-block;margin-top:20px;font-weight:650}
+.notice{margin:32px 0;padding:20px;border-left:3px solid var(--accent);color:var(--muted);max-width:850px}footer{color:var(--muted);font-size:.875rem;border-top:1px solid var(--line)}
+@media(max-width:560px){header{align-items:flex-start;flex-direction:column}header,main,footer{padding:20px}article{padding:22px}dl>div{grid-template-columns:1fr;gap:0}nav{flex-wrap:wrap}}
+</style></head><body><header><a class="brand" href="/">COMOS-PKG</a><nav aria-label="Repositório"><a href="/index.json">Catálogo JSON</a><a href="/healthz">Saúde do serviço</a></nav></header><main>
+<section class="intro"><div class="eyebrow">Repositório de software</div><h1>Software para<br>seu COMOS.</h1><p>Consulte versões e compatibilidade. Instale pelo terminal com o COMOS-PKG, usando pacotes versionados e gerações recuperáveis.</p></section>
+<div class="count">COUNT</div><section class="grid" aria-label="Pacotes disponíveis">CARDS</section>
+<aside class="notice"><strong>Verificação no cliente.</strong> As informações desta página vêm do catálogo. O COMOS-PKG verifica assinatura, hashes e compatibilidade antes de instalar. A chave pública precisa estar fixada por um canal confiável. Baixar um arquivo não instala o pacote.</aside>
+</main><footer>COMOS · Distribuição de pacotes · Consulta sem instalação automática</footer></body></html>'''
+    content = ''.join(cards) or '<p>Nenhum pacote publicado neste repositório.</p>'
+    page = page.replace('COUNT', str(len(cards)) + (' pacote disponível' if len(cards) == 1 else ' pacotes disponíveis'))
+    page = page.replace('CARDS', content)
+    return page.encode('utf-8')
 
 
 class RepoRequestHandler(http.server.BaseHTTPRequestHandler):
@@ -184,6 +239,28 @@ class RepoRequestHandler(http.server.BaseHTTPRequestHandler):
             return
 
         repo_root = self.server.repo_root
+        if path in ('/', '/index.html'):
+            try:
+                fd, size = _open_safe_regular(repo_root, ('index.json',))
+                with os.fdopen(fd, 'rb') as stream:
+                    if size > 4 * 1024 * 1024:
+                        raise ValueError('index too large')
+                    index = json.loads(stream.read(4 * 1024 * 1024 + 1))
+                body = render_catalog(index)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                self._send_json(503, {'error': 'catalog unavailable'}, head_only=head_only)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(body)
+            return
         if path in ('/healthz', '/status'):
             idx_present, pkg_count = _read_index_summary(repo_root)
             self._send_json(

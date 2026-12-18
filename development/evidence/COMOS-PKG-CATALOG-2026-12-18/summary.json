@@ -1,0 +1,10 @@
+{
+  "state": "PASS",
+  "url": "http://10.163.80.169:8080/",
+  "activation": "reversible_bind_mount_until_reboot",
+  "catalog_index_unchanged": true,
+  "operator_store_unchanged": true,
+  "root_read_only": true,
+  "module_sha256": "dd6e666da681f43f30851df1e3511a201e9b8a7b31316f71c15381ec485c87f0",
+  "browser_visual_check": false
+}

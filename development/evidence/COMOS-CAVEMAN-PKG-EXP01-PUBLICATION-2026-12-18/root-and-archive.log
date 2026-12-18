@@ -1,0 +1,3 @@
+/dev/root / ext4 ro,relatime,norecovery 0 0
+d24c7eb1326380bf03f226be65c5c8c2fa4d765e0a3dbe237ff548f053a2ca0b  /data/pkg-repo/sis-caveman-0.1.0-comos.1.comos-pkg.tar
+/dev/sdb3 /data ext4 rw,nosuid,nodev,noexec,relatime 0 0

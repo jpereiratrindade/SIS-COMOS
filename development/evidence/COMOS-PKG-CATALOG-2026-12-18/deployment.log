@@ -1,0 +1,4 @@
+Stopping comos-pkg-repo: stopped /usr/bin/python3 (pid 298)
+OK
+Starting comos-pkg-repo: OK
+{"state": "ACTIVE_UNTIL_REBOOT", "source_sha256": "dd6e666da681f43f30851df1e3511a201e9b8a7b31316f71c15381ec485c87f0", "original_sha256": "e0ee8214042a7263a26205128bd11e27737bea5f6de8aef3e350ff76af47be91", "backup": "/data/pkg-repo-admin/catalog-runtime-20261218/original.py"}

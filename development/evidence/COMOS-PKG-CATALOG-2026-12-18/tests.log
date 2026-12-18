@@ -1,0 +1,44 @@
+test_client_rejects_bad_urls_sha_sig_and_unadmitted_elf (__main__.RepoServerAndClientTests.test_client_rejects_bad_urls_sha_sig_and_unadmitted_elf) ... 127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /comos-cdk-core-0.1.0.comos-pkg.tar HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /rogue-tool-1.0.0.comos-pkg.tar HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /nano-bad-8.3.1.comos-pkg.tar HTTP/1.1" 200 -
+ok
+test_health_index_head_and_static_serving (__main__.RepoServerAndClientTests.test_health_index_head_and_static_serving) ... 127.0.0.1 - "GET /healthz HTTP/1.1" 200 -
+127.0.0.1 - "HEAD /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /trust/lab-repo.pub.pem HTTP/1.1" 200 -
+ok
+test_human_catalog_preserves_json_and_escapes_metadata (__main__.RepoServerAndClientTests.test_human_catalog_preserves_json_and_escapes_metadata) ... 127.0.0.1 - "GET / HTTP/1.1" 200 -
+127.0.0.1 - "HEAD / HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+ok
+test_remote_repo_list_fetch_and_install_activate (__main__.RepoServerAndClientTests.test_remote_repo_list_fetch_and_install_activate) ... 127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /comos-cdk-core-0.1.0.comos-pkg.tar HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /comos-cdk-core-0.1.0.comos-pkg.tar HTTP/1.1" 200 -
+127.0.0.1 - "GET /index.json HTTP/1.1" 200 -
+127.0.0.1 - "GET /nano-8.3.1-fc42.comos-pkg.tar HTTP/1.1" 200 -
+ok
+test_repo_cli_pidfile_and_init_script_syntax (__main__.RepoServerAndClientTests.test_repo_cli_pidfile_and_init_script_syntax) ... ok
+test_security_rejects_methods_traversal_symlinks_and_keys (__main__.RepoServerAndClientTests.test_security_rejects_methods_traversal_symlinks_and_keys) ... 127.0.0.1 - "POST /index.json HTTP/1.1" 405 -
+127.0.0.1 - "PUT /index.json HTTP/1.1" 405 -
+127.0.0.1 - "DELETE /index.json HTTP/1.1" 405 -
+127.0.0.1 - "PATCH /index.json HTTP/1.1" 405 -
+127.0.0.1 - "GET /trust/ HTTP/1.1" 404 -
+127.0.0.1 - "GET /../etc/passwd HTTP/1.1" 403 -
+127.0.0.1 - "GET /%2e%2e/etc/passwd HTTP/1.1" 403 -
+127.0.0.1 - "GET /trust/..%2f..%2fetc/passwd HTTP/1.1" 403 -
+127.0.0.1 - "GET /nano.comos-pkg.tar?x=1 HTTP/1.1" 400 -
+127.0.0.1 - "GET /foo%00.comos-pkg.tar HTTP/1.1" 403 -
+127.0.0.1 - "GET /.hidden HTTP/1.1" 403 -
+127.0.0.1 - "GET /trust/lab-repo.key.pem HTTP/1.1" 403 -
+127.0.0.1 - "GET /escape.comos-pkg.tar HTTP/1.1" 403 -
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.790s
+
+OK
